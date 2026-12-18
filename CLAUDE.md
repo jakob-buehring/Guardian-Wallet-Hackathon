@@ -1,6 +1,6 @@
 # Guardian Wallet: rules for Claude Code
 
-Project context, decisions and the team split are in `README.md`. Read only the section you need, not the whole file.
+Project context, decisions and the team split are in `docs/PROJECT.md`. Read only the section you need, not the whole file.
 Stack: Avalanche Fuji C-Chain (43113), Safe multisig (`@safe-global/protocol-kit`), `viem`, TypeScript.
 Wallet work (Safe, signing, keys, decoding, simulation): read `docs/wallet/RESEARCH.md` first. It has verified addresses, the SDK API and how to look things up.
 

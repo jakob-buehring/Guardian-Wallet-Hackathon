@@ -6,7 +6,7 @@ Für den Präsentierenden. Avalanche Fuji (Testnet), Safe 2-of-2 (Mensch + Wäch
 
 - Root-`.env` mit den Test-Keys (liegt nur lokal, **nie committen**).
 - Node (mit `npm install` in `wallet/` und `frontend/`).
-- grok-CLI installiert und `grok login` gemacht (siehe `tools/grok-mcp/README.md` bzw. README, „Setup für das Team“). Ohne grok geht es auch, siehe Notfallwege.
+- grok-CLI installiert und `grok login` gemacht (siehe `tools/grok-mcp/README.md` bzw. `docs/PROJECT.md`, „Setup für das Team“). Ohne grok geht es auch, siehe Notfallwege.
 - Optional: JDK 25 für das Backend (nur Login, die App hat auch „Demo-Login“ ohne Backend).
 
 ## Start

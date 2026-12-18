@@ -1,6 +1,6 @@
 # Guardian Wallet: rules for coding agents (Cursor, Grok CLI, others)
 
-Project context, decisions and the team split are in `README.md`. Read only the section you need.
+Project context, decisions and the team split are in `docs/PROJECT.md`. Read only the section you need.
 Claude Code has its own rules in `CLAUDE.md`.
 
 Stack: Avalanche Fuji C-Chain (chain ID 43113), Safe multisig (`@safe-global/protocol-kit`), `viem`, TypeScript, React + Tailwind + shadcn/ui.
