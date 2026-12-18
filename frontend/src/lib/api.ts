@@ -32,6 +32,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
+function mockGuardianApprove(id: string): Proposal {
+  const p = getScenarioProposals().find((x) => x.id === id)!
+  if (!p.history.some((h) => h.actor === 'guardian' && h.action === 'sign'))
+    p.history.push({ at: new Date().toISOString(), actor: 'guardian', action: 'sign' })
+  return p
+}
+
 export const api = {
   getSafe: () => (USE_MOCKS ? Promise.resolve(mockSafe) : call<SafeInfo>('/safe')),
   getProposals: () => (USE_MOCKS ? Promise.resolve(getScenarioProposals()) : call<Proposal[]>('/proposals')),
@@ -55,6 +62,10 @@ export const api = {
     call<{ started: boolean }>('/agents/shopper', { method: 'POST', body: JSON.stringify({ task }) }),
   signAsHuman: (id: string) => call<Proposal>(`/proposals/${id}/sign`, { method: 'POST', body: JSON.stringify({ role: 'human' }) }),
   reject: (id: string, reason: string) =>
-    call<Proposal>(`/proposals/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
+    call<Proposal>(`/proposals/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason, actor: 'human' }) }),
+  guardianApprove: (id: string) =>
+    USE_MOCKS
+      ? Promise.resolve(mockGuardianApprove(id))
+      : call<Proposal>(`/proposals/${id}/guardian-approve`, { method: 'POST' }),
   execute: (id: string) => call<{ txUrl: string }>(`/proposals/${id}/execute`, { method: 'POST' }),
 }

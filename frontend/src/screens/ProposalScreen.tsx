@@ -8,9 +8,10 @@ type Props = { proposal: Proposal; onClose: () => void }
 type Busy = null | 'approve' | 'reject'
 
 export function ProposalScreen({ proposal, onClose }: Props) {
-  const verdict = proposal.guardian?.verdict ?? 'green'
-  const isRed = verdict === 'red'
-  const isYellow = verdict === 'yellow'
+  const verdict = proposal.guardian?.verdict
+  const isRed = verdict === 'red' || proposal.status === 'rejected'
+  const isYellow = !isRed && verdict === 'yellow'
+  const reviewing = !isRed && !verdict // noch kein Wächter-Urteil
   const [busy, setBusy] = useState<Busy>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<null | { txUrl?: string }>(null)
@@ -38,6 +39,9 @@ export function ProposalScreen({ proposal, onClose }: Props) {
   const guardianSigned = hasSigned(proposal, 'guardian')
   const proposerLabel = proposal.proposer === 'human' ? 'Du möchtest zahlen' : 'Einkaufs-Agent möchte zahlen'
 
+  const waitingGuardianSig = !USE_MOCKS && verdict === 'green' && !isRed && !guardianSigned
+  const approveDisabled = busy !== null || reviewing || waitingGuardianSig
+
   async function approve() {
     setBusy('approve')
     setError(null)
@@ -45,18 +49,17 @@ export function ProposalScreen({ proposal, onClose }: Props) {
       if (USE_MOCKS) {
         proposal.status = 'executed'
         proposal.history.push({ at: new Date().toISOString(), actor: 'human', action: 'sign' })
+        if (!guardianSigned) proposal.history.push({ at: new Date().toISOString(), actor: 'guardian', action: 'sign' })
         setDone({})
         setTimeout(() => closeRef.current(), 1200)
         return
       }
-      const signed = await api.signAsHuman(proposal.id)
-      if (signed && hasSigned(signed, 'human') && hasSigned(signed, 'guardian')) {
-        const res = await api.execute(proposal.id)
-        setDone({ txUrl: res.txUrl })
-      } else {
-        setDone({})
-        setTimeout(() => closeRef.current(), 1200)
-      }
+      if (!humanSigned) await api.signAsHuman(proposal.id)
+      const fresh = await api.getProposal(proposal.id)
+      // Gelb: Wächter signiert erst jetzt. Die Wallet verweigert das bei Rot.
+      if (!hasSigned(fresh, 'guardian')) await api.guardianApprove(proposal.id)
+      const res = await api.execute(proposal.id)
+      setDone({ txUrl: res.txUrl })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unbekannter Fehler')
       setBusy(null)
@@ -86,7 +89,7 @@ export function ProposalScreen({ proposal, onClose }: Props) {
       <div ref={rootRef} className={shell} role="dialog" aria-modal="true" aria-labelledby="proposal-title">
         <div className={panel}>
           <Shield className="size-10" />
-          <h1 id="proposal-title" className="font-display text-[32px] font-semibold leading-tight">Der Wächter hat blockiert</h1>
+          <h1 id="proposal-title" className="font-display text-[32px] font-semibold leading-tight">{verdict === 'red' ? 'Der Wächter hat blockiert' : 'Abgelehnt'}</h1>
           <p className="text-[15px]">
             {usdc(proposal.amountUsdc)} an {shortAddr(proposal.to)} · {proposal.memo}
           </p>
@@ -143,10 +146,10 @@ export function ProposalScreen({ proposal, onClose }: Props) {
           <div className="flex justify-between gap-4 py-3"><dt className="text-muted-2">Netzwerk</dt><dd>Avalanche Fuji</dd></div>
         </dl>
 
-        <div className={`rounded-[18px] p-4 ${isYellow ? 'bg-clay text-mist' : 'bg-ok-soft text-jet'}`}>
+        <div className={`rounded-[18px] p-4 ${reviewing ? 'bg-surface text-mist' : isYellow ? 'bg-clay text-mist' : 'bg-ok-soft text-jet'}`}>
           <div className="mb-2 flex items-center gap-2 font-semibold">
             {isYellow ? <Alert className="size-5" /> : <Shield className="size-5" />}
-            {isYellow ? 'Wächter: bitte prüfen' : 'Wächter: sieht sicher aus'}
+            {reviewing ? 'Wächter prüft …' : isYellow ? 'Wächter: bitte prüfen' : 'Wächter: sieht sicher aus'}
           </div>
           <ul className="flex flex-col gap-1 text-sm">
             {reasons.map((r) => <li key={r}>{r}</li>)}
@@ -185,10 +188,18 @@ export function ProposalScreen({ proposal, onClose }: Props) {
             </button>
             <button
               onClick={approve}
-              disabled={busy !== null}
+              disabled={approveDisabled}
               className="h-14 min-h-11 flex-1 rounded-[18px] bg-lavender-soft font-semibold text-jet disabled:opacity-60 active:scale-[0.98]"
             >
-              {busy === 'approve' ? 'Wird freigegeben…' : isYellow ? 'Trotzdem zahlen' : 'Freigeben'}
+              {busy === 'approve'
+                ? 'Wird freigegeben…'
+                : reviewing
+                  ? 'Wächter prüft …'
+                  : waitingGuardianSig
+                    ? 'Wächter signiert …'
+                    : isYellow
+                      ? 'Trotzdem zahlen'
+                      : 'Freigeben'}
             </button>
           </div>
         )}

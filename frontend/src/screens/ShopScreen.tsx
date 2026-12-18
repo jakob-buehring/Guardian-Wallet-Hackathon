@@ -20,6 +20,15 @@ async function get(path: string): Promise<{ status: number; body: any }> {
   return { status: res.status, body: await res.json() }
 }
 
+async function postPayment(to: string, amountUsdc: string, memo: string, proposer: string) {
+  const res = await fetch(`${API}/proposals`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to, amountUsdc, memo, proposer }),
+  })
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `HTTP ${res.status}`)
+}
+
 export function ShopScreen() {
   const [q, setQ] = useState('')
   const [products, setProducts] = useState<Product[]>([])
@@ -79,9 +88,7 @@ export function ShopScreen() {
         if (body.paymentMethod === 'approve') {
           await api.proposeRaw(body.token, approveMax(body.spender), `${p.seller}: ${p.name}`, 'shopper')
         } else {
-          // Normale Zahlung: USDC transfer(to, amount), 6 Dezimalstellen
-          const amt = BigInt(Math.round(Number(body.priceUsdc ?? p.priceUsdc) * 1e6)).toString(16).padStart(64, '0')
-          await api.proposeRaw(body.asset, `0xa9059cbb${body.payTo.slice(2).toLowerCase().padStart(64, '0')}${amt}`, `${p.seller}: ${p.name}`, 'shopper')
+          await postPayment(body.payTo, String(body.priceUsdc ?? p.priceUsdc), `${p.seller}: ${p.name}`, 'shopper')
         }
       }
       setSent(true)

@@ -10,16 +10,17 @@ export function useWallet(intervalMs = 1500) {
 
   useEffect(() => {
     let alive = true
+    let lastSafe = 0
     const load = async () => {
-      try {
-        const [s, p] = await Promise.all([api.getSafe(), api.getProposals()])
-        if (!alive) return
-        setSafe(s)
-        setProposals(p)
+      const wantSafe = Date.now() - lastSafe >= 5000
+      if (wantSafe) lastSafe = Date.now()
+      const [s, p] = await Promise.allSettled([wantSafe ? api.getSafe() : Promise.reject(null), api.getProposals()])
+      if (!alive) return
+      if (s.status === 'fulfilled') setSafe(s.value) // sonst: letztes gutes Ergebnis behalten
+      if (p.status === 'fulfilled') {
+        setProposals(p.value)
         setError(null)
-      } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : String(e))
-      }
+      } else setError(p.reason instanceof Error ? p.reason.message : String(p.reason))
     }
     load()
     const t = setInterval(load, intervalMs)

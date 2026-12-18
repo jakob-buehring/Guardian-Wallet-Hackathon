@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:live": "VITE_USE_MOCKS=false vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"

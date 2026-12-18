@@ -2,7 +2,7 @@
 export type Session = { username: string; demo: boolean; basic?: string }
 
 const KEY = 'guardian:session'
-const BASE = import.meta.env.VITE_BACKEND_API ?? 'http://localhost:8080'
+const BASE = import.meta.env.VITE_BACKEND_API ?? 'http://localhost:8081'
 
 export function getSession(): Session | null {
   try {

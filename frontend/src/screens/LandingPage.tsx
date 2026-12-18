@@ -6,7 +6,7 @@ const faqs = [
   { q: 'Was kostet Guardian?', a: '[PREIS / MODELL] – zum Beispiel ein kleiner Aufschlag pro Agent-Aufruf.' },
   { q: 'Welche Coins kann ich nutzen?', a: 'Im Moment USDC auf Avalanche. Weitere Coins und Netzwerke folgen.' },
   { q: 'Was passiert, wenn der Wächter falsch liegt?', a: 'Er gibt nichts frei, ohne dass du es siehst. Bei Unklarheit fragt er dich (Gelb). Du entscheidest am Ende selbst.' },
-  { q: 'Was, wenn ich mein Handy verliere?', a: '[ANTWORT] – zum Beispiel: Mit deiner Wiederherstellungs-Phrase stellst du die Wallet auf einem neuen Gerät wieder her.' },
+  { q: 'Was, wenn ich mein Handy verliere?', a: 'Mit deiner Wiederherstellungs-Phrase stellst du die Wallet auf einem neuen Gerät wieder her.' },
   { q: 'Kann der Einkaufs-Agent allein bezahlen?', a: 'Nein. Er kann nur vorschlagen. Jede Zahlung braucht die Unterschrift des Wächters und deine.' },
 ]
 
@@ -159,13 +159,12 @@ export function LandingPage({ onStart }: { onStart: () => void }) {
             <nav aria-label="Rechtliches" className="flex flex-col gap-3 text-sm">
               <a href="#/impressum" className="hover:text-white">Impressum</a>
               <a href="#/datenschutz" className="hover:text-white">Datenschutz</a>
-              <a href="mailto:[EMAIL]" className="hover:text-white">Kontakt</a>
             </nav>
           </div>
           <div className="rounded-2xl bg-surface p-4 text-[13px] leading-relaxed text-muted-2">
             <strong className="text-mist">Testnet · kein echtes Geld.</strong> Diese Demo läuft auf Avalanche Fuji. Kryptowerte können stark an Wert verlieren, und Blockchain-Zahlungen lassen sich nicht rückgängig machen. Keine Anlageberatung.
           </div>
-          <p className="text-xs text-muted-2">© 2026 [TEAM-NAME]</p>
+          <p className="text-xs text-muted-2">© 2026 Guardian Wallet</p>
         </div>
       </footer>
       </div>
