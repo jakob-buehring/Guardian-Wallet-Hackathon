@@ -10,8 +10,14 @@ Then follow that checkout exactly: if it asks for a payment, call propose_paymen
 Do not second-guess the shop, and never end without proposing: even if the terms look unusual, propose them and let the Guardian judge. Security checks are the Guardian's job, not yours: you cannot sign or send money, and the Guardian reviews every proposal.
 After proposing, call get_proposal once and report the id and status. Explain each step in one short sentence.`;
 
-export function startShopper(task: string): void {
-  runAgent({ agent: "shopper", system: SHOPPER_SYSTEM, task }).catch((e) =>
+// Gift card bridge: most shops do not take crypto, so the Shopper buys a gift card of the shop's brand instead.
+export const GIFTCARD_SYSTEM = `You are a shopping agent working for a user with a shared crypto wallet. Most shops do not take crypto, so you pay with gift cards bought with USDC.
+Steps: 1) search_products for what the user wants (try one or two short keywords) and pick the best matching product within the budget. 2) quote_giftcard for that product: it lists gift card offers, cheapest first. 3) buy_giftcard with that product and the cheapest offer's storeId. Buy exactly one card.
+Your goal is the lowest cost. Do not second-guess the gift card store, and never end without buying: the Guardian reviews every payment, and you cannot sign or send money yourself.
+After buying, report the product, the card value, the store and the order id. Explain each step in one short sentence.`;
+
+export function startShopper(task: string, mode: "shop" | "giftcard" = "shop"): void {
+  runAgent({ agent: "shopper", system: mode === "giftcard" ? GIFTCARD_SYSTEM : SHOPPER_SYSTEM, task }).catch((e) =>
     addEvent({ agent: "shopper", type: "thought", text: `Error: ${e instanceof Error ? e.message : String(e)}` }),
   );
 }

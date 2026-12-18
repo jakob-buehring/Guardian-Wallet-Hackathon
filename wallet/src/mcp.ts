@@ -89,6 +89,27 @@ if (TOOLSET === "shopper") {
     }),
   );
   server.registerTool(
+    "search_products",
+    { description: "Search the product catalog of many shops. Returns id, name, priceUsdc and shop.", inputSchema: { query: z.string() } },
+    tool("search_products", ({ query }) => api("GET", `/catalog/search?q=${encodeURIComponent(query)}`)),
+  );
+  server.registerTool(
+    "quote_giftcard",
+    {
+      description: "List gift card offers for a product's shop, cheapest first: store, storeId, cardValueUsdc (closest card that covers the price), costUsdc.",
+      inputSchema: { productId: z.string() },
+    },
+    tool("quote_giftcard", ({ productId }) => api("GET", `/giftcards/quote/${encodeURIComponent(productId)}`)),
+  );
+  server.registerTool(
+    "buy_giftcard",
+    {
+      description: "Buy one gift card for a product from a store. Creates the payment proposal; the Guardian reviews it. Returns the order with its id and proposalId.",
+      inputSchema: { productId: z.string(), storeId: z.string() },
+    },
+    tool("buy_giftcard", ({ productId, storeId }) => api("POST", "/giftcards/orders", { productId, storeId, proposer: "shopper" })),
+  );
+  server.registerTool(
     "get_proposal",
     { description: "Check the status of a proposal (pending, rejected, executed) and the Guardian's verdict.", inputSchema: { id: z.string() } },
     tool("get_proposal", ({ id }) => api("GET", `/proposals/${encodeURIComponent(id)}`)),

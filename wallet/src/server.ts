@@ -7,6 +7,7 @@ import { addSignature, execute, getSafe, proposePayment, proposeRaw, reject } fr
 import { getProposal, listProposals } from "./store.ts";
 import { addEvent, listEvents } from "./events.ts";
 import { register as registerShop } from "./shop.ts";
+import { onExecuted, register as registerGiftcards } from "./giftcards.ts";
 import { startGuardian, startShopper } from "./agents.ts";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -26,6 +27,7 @@ const dashboardFile = resolve(dirname(fileURLToPath(import.meta.url)), "../publi
 app.get("/", (c) => c.html(readFileSync(dashboardFile, "utf8")));
 
 registerShop(app);
+registerGiftcards(app);
 
 app.get("/events", (c) => {
   const since = c.req.query("since");
@@ -49,9 +51,9 @@ app.post("/events", async (c) => {
 // Starts the Shopping agent in the background. Watch GET /events for its steps.
 app.post("/agents/shopper", async (c) => {
   try {
-    const b = await c.req.json<{ task?: string }>();
+    const b = await c.req.json<{ task?: string; mode?: string }>();
     if (!b.task) throw new Error("Need task");
-    startShopper(b.task);
+    startShopper(b.task, b.mode === "giftcard" ? "giftcard" : "shop");
     return c.json({ started: true });
   } catch (err) {
     return fail(c, err);
@@ -156,7 +158,8 @@ app.post("/proposals/:id/reject", async (c) => {
 app.post("/proposals/:id/execute", async (c) => {
   try {
     const txUrl = await execute(c.req.param("id"));
-    return c.json({ txUrl });
+    const order = onExecuted(getProposal(c.req.param("id")));
+    return c.json(order ? { txUrl, order } : { txUrl });
   } catch (err) {
     return fail(c, err);
   }
