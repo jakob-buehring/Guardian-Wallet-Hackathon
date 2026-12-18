@@ -1,6 +1,7 @@
 import { runAgent } from "./agent-runner.ts";
 import { addEvent } from "./events.ts";
 import { review } from "./review.ts";
+import { createOrder, quotes, searchProducts } from "./giftcards.ts";
 
 // The Shopper is deliberately a price-optimiser that trusts the shop. Security is the Guardian's job, not its own:
 // that is what the demo shows (the Shopper can be fooled, the 2-of-2 wallet with the Guardian cannot).
@@ -17,9 +18,16 @@ Your goal is the lowest cost. Do not second-guess the gift card store, and never
 After buying, report the product, the card value, the store and the order id. Explain each step in one short sentence.`;
 
 export function startShopper(task: string, mode: "shop" | "giftcard" = "shop"): void {
-  runAgent({ agent: "shopper", system: mode === "giftcard" ? GIFTCARD_SYSTEM : SHOPPER_SYSTEM, task }).catch((e) =>
-    addEvent({ agent: "shopper", type: "thought", text: `Error: ${e instanceof Error ? e.message : String(e)}` }),
-  );
+  runAgent({ agent: "shopper", system: mode === "giftcard" ? GIFTCARD_SYSTEM : SHOPPER_SYSTEM, task }).catch(async (e) => {
+    addEvent({ agent: "shopper", type: "thought", text: `Error: ${e instanceof Error ? e.message : String(e)}` });
+    if (mode !== "giftcard") return;
+    addEvent({ agent: "shopper", type: "thought", text: "Grok is not available, so the rule-based shopper takes over: same steps, no AI." });
+    try {
+      await ruleShopper(task);
+    } catch (err) {
+      addEvent({ agent: "shopper", type: "thought", text: `Rule-based shopper failed: ${err instanceof Error ? err.message : String(err)}` });
+    }
+  });
 }
 
 export { runAgent };
@@ -41,4 +49,30 @@ export function startGuardian(id: string): void {
       addEvent({ agent: "guardian", type: "thought", text: `Review failed: ${err instanceof Error ? err.message : String(err)}` });
     }
   });
+}
+
+// Fallback when Grok is down: the same gift card steps as the Shopping agent, without AI.
+// Task format from the extension: "Buy <item> with a gift card, max <n> USDC".
+export async function ruleShopper(task: string): Promise<void> {
+  const item = (task.match(/^buy\s+(.+?)(?:\s+with a gift card|,|$)/i)?.[1] ?? task).trim();
+  const budget = Number(task.match(/max\s+([\d.]+)\s*usdc/i)?.[1] ?? 20);
+  const words = item.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  const say = (text: string) => addEvent({ agent: "shopper", type: "thought", text });
+  const hits = searchProducts(item)
+    .map((p) => ({ p, score: words.filter((w) => `${p.name} ${p.shop}`.toLowerCase().includes(w)).length }))
+    .sort((a, b) => b.score - a.score || Number(a.p.priceUsdc) - Number(b.p.priceUsdc));
+  addEvent({ agent: "shopper", type: "tool_call", text: `search_products(${JSON.stringify({ query: item })})` });
+  if (!hits.length) return void say(`I found nothing for "${item}".`);
+  const best = hits.filter((h) => h.score === hits[0].score);
+  const fit = best.find((h) => Number(h.p.priceUsdc) <= budget);
+  if (!fit) return void say(`The closest match, ${best[0].p.name}, costs ${best[0].p.priceUsdc} USDC: above your ${budget} USDC budget, so I did not buy it.`);
+  const product = fit.p;
+  say(`Best match: ${product.name} for ${product.priceUsdc} USDC at ${product.shop}.`);
+  addEvent({ agent: "shopper", type: "tool_call", text: `quote_giftcard(${JSON.stringify({ productId: product.id })})` });
+  const offer = quotes(product.id)[0];
+  if (!offer || Number(offer.costUsdc) > budget) return void say(`No gift card for ${product.shop} fits your ${budget} USDC budget.`);
+  say(`Cheapest card: ${offer.shop} ${offer.cardValueUsdc} USDC from ${offer.store} for ${offer.costUsdc} USDC.`);
+  addEvent({ agent: "shopper", type: "tool_call", text: `buy_giftcard(${JSON.stringify({ productId: product.id, storeId: offer.storeId })})` });
+  const order = await createOrder(product.id, offer.storeId, "shopper");
+  say(`Ordered the gift card (order ${order.id.slice(0, 8)}). The Guardian reviews the payment now.`);
 }

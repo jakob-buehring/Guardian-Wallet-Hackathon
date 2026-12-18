@@ -9,6 +9,7 @@ import { addEvent, listEvents } from "./events.ts";
 import { register as registerShop } from "./shop.ts";
 import { onExecuted, register as registerGiftcards } from "./giftcards.ts";
 import { startGuardian, startShopper } from "./agents.ts";
+import { warmUp } from "./agent-runner.ts";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -180,3 +181,4 @@ const port = Number(process.env.WALLET_PORT || 3001);
 const hostname = process.env.WALLET_HOST || "127.0.0.1";
 serve({ fetch: app.fetch, port, hostname });
 console.log(`wallet api on http://${hostname}:${port}`);
+if (process.env.NO_GROK_WARMUP !== "1") warmUp(); // start Grok's background service now, not at the first agent run
