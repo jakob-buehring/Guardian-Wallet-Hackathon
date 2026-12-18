@@ -9,6 +9,7 @@ const dataFile = join(tmpdir(), `wallet-proposals-${randomUUID()}.json`);
 const ordersFile = join(tmpdir(), `wallet-orders-${randomUUID()}.json`);
 process.env.WALLET_DATA_FILE = dataFile;
 process.env.WALLET_ORDERS_FILE = ordersFile;
+process.env.STORE_PRIVATE_KEY = ""; // never send real test USDC from unit tests (dotenv does not override this)
 
 const { quotes, searchProducts, onExecuted, listOrders } = await import("../src/giftcards.ts");
 const { saveProposal, updateProposal } = await import("../src/store.ts");

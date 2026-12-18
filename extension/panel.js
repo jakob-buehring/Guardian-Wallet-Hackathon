@@ -250,7 +250,7 @@ function render() {
   const p = current();
   const o = p && orderOf(p);
   if (p) sideEffects(p);
-  const key = JSON.stringify([state.shopperFinal && state.shopperFinal.at, state.startedAt, state.busyId, state.error, state.page && state.page.at, p && [p.id, p.status, p.guardian, p.history.length], o && [o.status, o.code], [...state.revealed], p && checks(p).map((c) => c.state + c.text), p && state.proofs[p.executedTxHash]]);
+  const key = JSON.stringify([state.shopperFinal && state.shopperFinal.at, state.startedAt, state.busyId, state.error, state.page && state.page.at, p && [p.id, p.status, p.guardian, p.history.length], o && [o.status, o.code, o.refundTx], [...state.revealed], p && checks(p).map((c) => c.state + c.text), p && state.proofs[p.executedTxHash]]);
   $("go").disabled = $("offline").hidden === false || flowRunning();
   renderActivity();
   if (key === state.lastKey) return;
@@ -467,7 +467,11 @@ function proposalCard(p, o) {
         : null,
       o ? h("dl", { class: "rows" },
             h("div", { class: "row" }, h("dt", {}, "Redeemed for"), h("dd", {}, `${usdc(o.productPriceUsdc)} USDC`)),
-            h("div", { class: "row" }, h("dt", {}, "Left on the card"), h("dd", {}, `${usdc(o.remainingUsdc)} USDC`))) : null,
+            h("div", { class: "row" }, h("dt", {}, "Left on the card"), h("dd", {}, `${usdc(o.remainingUsdc)} USDC`)),
+            h("div", { class: "row" }, h("dt", {}, "Test USDC back"),
+              o.refundTx
+                ? h("dd", {}, h("a", { class: "link", href: SNOWTRACE + o.refundTx, target: "_blank", rel: "noreferrer" }, `${usdc(o.costUsdc)} USDC returned ✓`))
+                : h("dd", {}, "returning..."))) : null,
       proof(p),
       h("button", { class: "primary", style: "width:100%;margin-top:12px", onclick: reset }, "Buy something else"));
   }

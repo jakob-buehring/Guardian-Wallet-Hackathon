@@ -6,8 +6,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Hono } from "hono";
-import { encodeFunctionData, erc20Abi, maxUint256 } from "viem";
-import { USDC } from "./config.ts";
+import { createWalletClient, encodeFunctionData, erc20Abi, http, maxUint256, parseUnits } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { avalancheFuji } from "viem/chains";
+import { publicClient, RPC_URL, SAFE_ADDRESS, snowtraceTx, STORE_ADDR, STORE_KEY, USDC } from "./config.ts";
 import { addEvent } from "./events.ts";
 import { proposePayment, proposeRaw } from "./safe.ts";
 import { getProposal, type Proposal } from "./store.ts";
@@ -45,6 +47,7 @@ export type Order = {
   code?: string;
   remainingUsdc?: string;
   txHash?: string;
+  refundTx?: string; // testnet demo loop: the store sent the payment back to the Safe
 };
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), "../data");
@@ -165,7 +168,28 @@ export function onExecuted(proposal: Proposal): Order | undefined {
     o.txHash = proposal.executedTxHash;
   });
   addEvent({ agent: "system", type: "wallet", text: `Order placed at ${order.shop}: ${order.product}. Card balance left: ${done.remainingUsdc} USDC`, data: { orderId: order.id } });
+  refund(done).catch((e) =>
+    addEvent({ agent: "system", type: "wallet", text: `Store could not return the test USDC: ${e instanceof Error ? e.message : String(e)}` }),
+  );
   return done;
+}
+
+// Testnet demo loop: faucet USDC is scarce (20 per 2 hours), so the demo store sends each gift card payment
+// straight back to the Safe. Only for the store whose key we hold; on mainnet the store would keep the money.
+async function refund(order: Order): Promise<void> {
+  const store = stores().find((s) => s.id === order.storeId);
+  if (!STORE_KEY || !STORE_ADDR || !SAFE_ADDRESS || !store || store.trap || store.payTo.toLowerCase() !== STORE_ADDR.toLowerCase()) return;
+  const wallet = createWalletClient({ account: privateKeyToAccount(STORE_KEY), chain: avalancheFuji, transport: http(RPC_URL) });
+  const hash = await wallet.writeContract({
+    address: USDC,
+    abi: erc20Abi,
+    functionName: "transfer",
+    args: [SAFE_ADDRESS as `0x${string}`, parseUnits(order.costUsdc, 6)],
+  });
+  const r = await publicClient.waitForTransactionReceipt({ hash });
+  if (r.status !== "success") throw new Error(`refund failed: ${snowtraceTx(hash)}`);
+  updateOrder(order.id, (o) => (o.refundTx = hash));
+  addEvent({ agent: "system", type: "wallet", text: `Testnet demo loop: ${order.store} sent the ${order.costUsdc} USDC back to your wallet`, data: { orderId: order.id, txUrl: snowtraceTx(hash) } });
 }
 
 // Orders follow their proposal: rejected or stale proposals cancel the order. The code is only shown once delivered.
