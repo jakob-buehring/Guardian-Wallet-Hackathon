@@ -497,7 +497,7 @@ function checks(p) {
   const amount = Number(o ? o.costUsdc : p.amountUsdc);
   list.push(raw
     ? { state: "bad", text: "Budget: no limit at all" }
-    : amount <= 20 ? { state: "ok", text: `Within your 20 USDC budget` } : { state: "warn", text: `${usdc(amount)} USDC is above your 20 USDC budget` });
+    : amount <= 5 ? { state: "ok", text: `Within your 5 USDC budget` } : { state: "warn", text: `${usdc(amount)} USDC is above your 5 USDC budget, so you decide` });
   return list;
 }
 
