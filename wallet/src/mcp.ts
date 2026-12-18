@@ -159,10 +159,7 @@ if (TOOLSET === "guardian") {
   server.registerTool(
     "ask_human",
     { description: "Ask the human to decide (unusual but not clearly bad). The proposal stays pending.", inputSchema: { id: z.string(), question: z.string() } },
-    tool("ask_human", async ({ id, question }) => {
-      await event("verdict", `yellow: ${question}`, { id, verdict: "yellow", question });
-      return { status: 200, body: { asked: true } };
-    }),
+    tool("ask_human", async ({ id, question }) => missing(await api("POST", `/proposals/${encodeURIComponent(id)}/guardian-ask`, { question }))),
   );
 }
 

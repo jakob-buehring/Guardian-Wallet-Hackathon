@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guardian Wallet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 100 100" class="mark" aria-hidden="true">
+        <polygon points="50,6 88.1,28 88.1,72 50,94 11.9,72 11.9,28" fill="none" stroke="#4CB782" stroke-width="8"/>
+        <path d="M76.85,34.5 L50,19 L23.15,34.5 L23.15,65.5 L50,81 L76.85,65.5 L76.85,50 L50,50" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+      </svg>
+      <span class="wordmark"><b>Guardian</b>Wallet</span>
+    </div>
+    <span class="net" id="net"><span class="dot"></span>Avalanche Fuji</span>
+  </header>
+
+  <section class="balance">
+    <p class="label">Shared wallet balance</p>
+    <p class="amount"><span id="balance">--</span> <span class="unit">USDC</span></p>
+    <div class="addr-row">
+      <button class="addr" id="addr" title="Copy wallet address">0x...</button>
+      <span class="owners" id="owners">You + Guardian, 2 of 2</span>
+    </div>
+  </section>
+
+  <div class="offline" id="offline" hidden>
+    <b>Wallet API not running.</b> In a terminal: <code>cd wallet</code>, then <code>npm run api</code>.
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-tab="buy" aria-selected="true">Buy</button>
+    <button role="tab" class="tab" data-tab="activity" aria-selected="false">Activity</button>
+    <span class="tab-glider" aria-hidden="true"></span>
+  </nav>
+
+  <main>
+    <section id="tab-buy" class="tab-page">
+      <form id="ask" class="ask">
+        <label for="item" class="ask-label">What do you want to buy?</label>
+        <input id="item" autocomplete="off" placeholder="e.g. wireless headphones" required>
+        <div class="chips" id="examples">
+          <button type="button" class="chip">wireless headphones</button>
+          <button type="button" class="chip">coffee grinder</button>
+          <button type="button" class="chip">video game</button>
+        </div>
+        <div class="budget-row">
+          <label for="budget">Max budget</label>
+          <div class="budget"><input id="budget" type="number" min="1" max="100" step="1" value="20"><span>USDC</span></div>
+        </div>
+        <button class="primary" id="go" type="submit">Find it</button>
+        <p class="hint">The shopping agent finds the item and buys a gift card for it. The Guardian checks the payment. Nothing is paid without you.</p>
+      </form>
+
+      <div id="flow"></div>
+
+      <details class="feed-wrap" id="feed-wrap" open>
+        <summary><span class="live-dot"></span>Live agent feed</summary>
+        <ol class="feed" id="feed" aria-live="polite"></ol>
+      </details>
+    </section>
+
+    <section id="tab-activity" class="tab-page" hidden>
+      <h2 class="section-title">Gift card orders</h2>
+      <ul class="list" id="orders"></ul>
+      <h2 class="section-title">All payments</h2>
+      <ul class="list" id="proposals"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">Testnet demo. Test USDC only.</footer>
+  <script src="panel.js"></script>
+</body>
+</html>

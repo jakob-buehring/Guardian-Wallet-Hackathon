@@ -202,3 +202,16 @@ The verdict is stored on the proposal as `guardian: { verdict, reasons, tools, a
 Typical flows: shop payment → green → Guardian signs → the app signs as human → `POST /proposals/:id/execute`. Phishing `approve(MAX)` → red → rejected, never signed. Yellow (new recipient, over budget) → the app asks the human, the human signs, then `guardian-approve`.
 
 Run from a terminal: `npm run agent:guardian -- <proposal id>` (about 20 s).
+
+## Gift card bridge (`src/giftcards.ts`)
+
+Most shops do not take crypto, so the Shopper buys a gift card of the shop's brand with a Safe payment to a (simulated) gift card store, then the card is redeemed at the shop. Data: `data/catalog.json` (products of 4 invented shops), `data/giftcards.json` (stores GiftHub and the trap store CardsCheap24). Orders are stored in `data/orders.json` (git-ignored, `WALLET_ORDERS_FILE` overrides).
+
+| Endpoint | Does |
+|---|---|
+| `GET /catalog/search?q=` | Products `{ id, name, priceUsdc, shop }` |
+| `GET /giftcards/quote/:productId` | Card offers, cheapest first: `{ storeId, store, cardValueUsdc, costUsdc, coversPrice }` (smallest card that covers the price) |
+| `POST /giftcards/orders { productId, storeId? }` | Creates the order and its proposal (`proposalId`). CardsCheap24 proposes `approve(MAX)` instead of a payment: the Guardian blocks it |
+| `GET /giftcards/orders`, `GET /giftcards/orders/:id` | Orders: `awaiting_approval`, `delivered` (with `code`, `remainingUsdc`) or `cancelled`. The code exists only after the payment executed |
+
+`POST /agents/shopper { task, mode: "giftcard" }` starts the Shopper with the gift card tools. `POST /proposals/:id/execute` returns `{ txUrl, order }` for gift card payments. `POST /proposals/:id/guardian-ask { question }` stores the Guardian agent's yellow verdict on the proposal; `guardian-reject` now stores the red verdict too.
