@@ -36,6 +36,8 @@ URLs: App http://localhost:5173/#/app, Shop `#/shop`, Wallet-Dashboard http://12
 - Kosten pro Durchlauf: Demo 1 = 12 USDC, Demo 3 = 25 USDC. Demo 2 und 4 werden blockiert und kosten nichts. Faucet-USDC ist knapp (ca. 20 pro 2 Stunden), also nicht unnötig proben.
 - Gutschein-Modus (Extension): Steht `STORE_PRIVATE_KEY` in der `.env`, schickt der Demo-Gutschein-Store (GiftHub) jede Zahlung sofort an den Safe zurück (Testnet-Kreislauf, `refund()` in `wallet/src/giftcards.ts`). Das gilt nur für diesen Store, nicht für den Demo Shop in Demo 1 und 3. Ohne den Key bleibt das USDC beim Store.
 - Probe: Kugelschreiber (3 USDC) kaufen und Demo 3 ablehnen. Das spart USDC.
+- **Stand 17:20: Der Safe hat nur 21 USDC.** Das reicht für Demo 1 (12), aber nicht zusätzlich für Demo 3 (25). Sofort Test-USDC anfordern (faucet.circle.com, Avalanche Fuji, an die Safe-Adresse `0x8F9EB3a1CFC2998768559225a113eF2950dD1565`). Reicht es nicht: Demo 3 Gelb zeigen und **ablehnen** („der Mensch entscheidet“).
+- Grün über den Gutschein-Weg der Extension (GiftHub) kostet netto kein USDC, weil der Store mit `STORE_PRIVATE_KEY` zurückzahlt.
 
 ## Drehbuch Wallet-App (React)
 
@@ -57,6 +59,7 @@ Demos **strikt nacheinander**.
 
 - „Senden“: 25 USDC an `0x000000000000000000000000000000000000bEEF` (Demo Shop). Über dem Budget von 20, also Gelb.
 - Proposal öffnen (auf Home steht „Freigabe nötig“), dann „Trotzdem zahlen“. Der Wächter signiert mit, die Zahlung wird ausgeführt.
+- Nur mit mindestens 25 USDC im Safe ausführen. Sonst nennt der Wächter zusätzlich „dry run fails“, und `execute` scheitert on-chain. Dann „Ablehnen“ klicken.
 
 ### 4. Rot: Drainer (1 USDC, kostet nichts)
 
