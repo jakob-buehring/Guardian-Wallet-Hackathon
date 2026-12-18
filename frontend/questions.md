@@ -6,6 +6,8 @@ Claude trägt hier Fragen ein. Antwort einfach darunter schreiben, erledigte Fra
 
 - [ ] **Lokal committen?** Alles liegt ungesichert auf `frontend/app`. Ein lokaler Commit (ohne Push) geht nicht online. Soll ich?
 
+- [ ] **Onboarding + Login doppelt?** Beim ersten `#/app` kommt jetzt erst das Onboarding (Lane 8, mit eigenem Passwort), danach der Login-Screen mit nochmal Passwort. Optionen: (a) so lassen, (b) Login-Screen erst nach dem Onboarding weglassen, wenn man gerade eine Wallet erstellt hat (Demo-Session automatisch), (c) Login-Screen bekommt einen Link „Neue Wallet erstellen“ → `#/start`, Onboarding nur darüber.
+
 ## An das Backend-Team (Spring Boot)
 
 - [ ] **Port:** 8080? Sonst Frontend mit `VITE_BACKEND_API=http://localhost:<port>` starten.
