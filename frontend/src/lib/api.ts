@@ -3,7 +3,8 @@ import { getScenarioProposals, type Proposal } from '@/mocks/proposals'
 export type SafeInfo = { address: string; owners: string[]; threshold: number; nonce: number; usdcBalance: string }
 
 const WALLET_API = import.meta.env.VITE_WALLET_API ?? 'http://localhost:3001'
-export const USE_MOCKS = (import.meta.env.VITE_USE_MOCKS ?? 'true') === 'true'
+// `vite --mode live` (npm run dev:live) turns mocks off on every OS; VITE_USE_MOCKS still wins if set.
+export const USE_MOCKS = (import.meta.env.VITE_USE_MOCKS ?? (import.meta.env.MODE === 'live' ? 'false' : 'true')) === 'true'
 
 const mockSafe: SafeInfo = {
   address: '0x8F9EB3a1CFC2998768559225a113eF2950dD1565',
