@@ -2,7 +2,8 @@ import Safe, { EthSafeSignature } from "@safe-global/protocol-kit";
 import type { SafeTransactionData } from "@safe-global/types-kit";
 import { encodeFunctionData, erc20Abi, parseUnits, type Hex } from "viem";
 import { ADDR, KEYS, publicClient, RPC_URL, SAFE_ADDRESS, snowtraceTx, USDC } from "./config.ts";
-import { getProposal, saveProposal, type Proposal, type StoredSafeTxData } from "./store.ts";
+import { addEvent } from "./events.ts";
+import { getProposal, saveProposal, updateProposal, type Proposal, type StoredSafeTxData } from "./store.ts";
 
 function stringifyTxData(data: SafeTransactionData): StoredSafeTxData {
   return {
@@ -72,6 +73,7 @@ export async function proposePayment({
     kind: "payment",
     history: [{ at: createdAt, actor: proposer, action: "propose", detail: `${amountUsdc} USDC to ${to}` }],
   });
+  addEvent({ agent: proposer, type: "wallet", text: `Proposed ${amountUsdc} USDC to ${to.slice(0, 10)}...: ${memo}`, data: { id } });
   return { id, safeTxHash };
 }
 
@@ -107,6 +109,7 @@ export async function proposeRaw({
     kind: "raw",
     history: [{ at: createdAt, actor: proposer, action: "proposeRaw", detail: memo }],
   });
+  addEvent({ agent: proposer, type: "wallet", text: `Proposed raw call to ${to.slice(0, 10)}...: ${memo}`, data: { id } });
   return { id, safeTxHash };
 }
 
@@ -122,17 +125,22 @@ export async function addSignature(id: string, role: "human" | "guardian"): Prom
   const signed = await sdk.signTransaction(tx);
   const sig = signed.getSignature(ADDR[role]);
   if (!sig) throw new Error(`No signature from ${role}`);
-  proposal.signatures[sig.signer] = sig.data;
-  proposal.history.push({ at: new Date().toISOString(), actor: role, action: "sign" });
-  saveProposal(proposal);
+  updateProposal(id, (p) => {
+    if (p.status !== "pending") throw new Error(`Proposal ${id} is ${p.status}`);
+    p.signatures[sig.signer] = sig.data;
+    p.history.push({ at: new Date().toISOString(), actor: role, action: "sign" });
+  });
+  addEvent({ agent: role, type: "wallet", text: `${role} signed proposal ${id.slice(0, 8)}`, data: { id } });
 }
 
-export function reject(id: string, reason: string): void {
-  const proposal = getProposal(id);
-  proposal.status = "rejected";
-  proposal.rejectReason = reason;
-  proposal.history.push({ at: new Date().toISOString(), actor: "guardian", action: "reject", detail: reason });
-  saveProposal(proposal);
+export function reject(id: string, reason: string, actor: "guardian" | "human" = "guardian"): void {
+  updateProposal(id, (p) => {
+    if (p.status !== "pending") throw new Error(`Proposal ${id} is ${p.status}`);
+    p.status = "rejected";
+    p.rejectReason = reason;
+    p.history.push({ at: new Date().toISOString(), actor, action: "reject", detail: reason });
+  });
+  addEvent({ agent: actor, type: "wallet", text: `Proposal ${id.slice(0, 8)} rejected: ${reason}`, data: { id } });
 }
 
 export async function execute(id: string): Promise<string> {
@@ -145,14 +153,15 @@ export async function execute(id: string): Promise<string> {
   const sdk = await getSafe(KEYS.guardian);
   const nonce = await sdk.getNonce();
   if (String(proposal.txData.nonce) !== String(nonce)) {
-    proposal.status = "stale";
-    proposal.history.push({
-      at: new Date().toISOString(),
-      actor: "system",
-      action: "stale",
-      detail: `nonce ${proposal.txData.nonce} != ${nonce}`,
+    updateProposal(id, (p) => {
+      p.status = "stale";
+      p.history.push({
+        at: new Date().toISOString(),
+        actor: "system",
+        action: "stale",
+        detail: `nonce ${p.txData.nonce} != ${nonce}`,
+      });
     });
-    saveProposal(proposal);
     throw new Error(`Proposal nonce ${proposal.txData.nonce} is stale; Safe nonce is ${nonce}`);
   }
 
@@ -169,9 +178,11 @@ export async function execute(id: string): Promise<string> {
   const receipt = await publicClient.waitForTransactionReceipt({ hash: result.hash as Hex });
   if (receipt.status !== "success") throw new Error(`Execute failed: ${snowtraceTx(result.hash)}`);
 
-  proposal.status = "executed";
-  proposal.executedTxHash = result.hash;
-  proposal.history.push({ at: new Date().toISOString(), actor: "system", action: "execute", detail: result.hash });
-  saveProposal(proposal);
+  updateProposal(id, (p) => {
+    p.status = "executed";
+    p.executedTxHash = result.hash;
+    p.history.push({ at: new Date().toISOString(), actor: "system", action: "execute", detail: result.hash });
+  });
+  addEvent({ agent: "system", type: "wallet", text: `Proposal ${id.slice(0, 8)} executed on Fuji`, data: { id, txUrl: snowtraceTx(result.hash) } });
   return snowtraceTx(result.hash);
 }

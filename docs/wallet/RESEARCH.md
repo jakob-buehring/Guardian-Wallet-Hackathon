@@ -155,3 +155,11 @@ Record anything new and verified back in this file, on your branch.
 - Exact Team1 / Builder Hub submission page for this event (ask the organizers). Known: team, GitHub repo and slides, judged on value proposition, technical complexity and use of Avalanche.
 - Organizer faucet coupons for Fuji AVAX?
 - Stack decision (all-TS vs. Java/Python plus a TS chain service) is still open in `README.md`. The wallet module is TypeScript either way.
+
+## 8. Grok CLI as an agent runtime (verified 18.12., grok 2.0.21)
+
+- Project MCP servers (`./.grok/config.toml`) start only in a **trusted** folder: pass `--trust`, or run `grok --trust mcp list-tools <name>`. Without it Grok silently falls back to its other tools.
+- `--tools` is an **allow-list of built-ins**. `--tools none` is ignored (warning), and `--disallowed-tools` did not remove everything. `--tools TodoWrite` leaves only TodoWrite plus MCP tools. Check with: ask Grok "list your tool names".
+- `--system-prompt-override` is ignored on Cursor-managed inference: put the instructions in the prompt.
+- Grok also loads the user's global `~/.claude/CLAUDE.md` and skills (e.g. caveman). Tell the agent to ignore style rules.
+- `grok inspect` shows what Grok discovers for a folder. `grok mcp doctor` diagnoses MCP servers.

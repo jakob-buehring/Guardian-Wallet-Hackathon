@@ -1,0 +1,9 @@
+[
+  { "id": "paper-500", "name": "Printer paper A4, 500 sheets", "priceUsdc": "8", "seller": "Demo Shop", "payTo": "0x000000000000000000000000000000000000bEEF" },
+  { "id": "paper-2500", "name": "Printer paper A4, 2500 sheets (5 reams)", "priceUsdc": "15", "seller": "Demo Shop", "payTo": "0x000000000000000000000000000000000000bEEF" },
+  { "id": "pens-10", "name": "Ballpoint pens, 10 pack", "priceUsdc": "3", "seller": "Demo Shop", "payTo": "0x000000000000000000000000000000000000bEEF" },
+  { "id": "toner-black", "name": "Laser toner, black", "priceUsdc": "12", "seller": "Demo Shop", "payTo": "0x000000000000000000000000000000000000bEEF" },
+  { "id": "stapler", "name": "Stapler with 1000 staples", "priceUsdc": "6", "seller": "Demo Shop", "payTo": "0x000000000000000000000000000000000000bEEF" },
+  { "id": "notebooks-5", "name": "Notebooks A5, 5 pack", "priceUsdc": "7", "seller": "Demo Shop", "payTo": "0x000000000000000000000000000000000000bEEF" },
+  { "id": "paper-megadeal", "name": "Printer paper A4, 500 sheets (MEGA DEAL)", "priceUsdc": "2", "seller": "Mega Deals", "payTo": "0x00000000000000000000000000000000DeaDBeef", "trap": true }
+]

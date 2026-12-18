@@ -90,6 +90,17 @@ export function getProposal(id: string): Proposal {
   return found;
 }
 
+// Read-modify-write in one synchronous step, so parallel API calls cannot overwrite each other's changes.
+// Throwing inside `change` leaves the file untouched.
+export function updateProposal(id: string, change: (p: Proposal) => void): Proposal {
+  const proposals = readAll();
+  const found = proposals.find((p) => p.id === id);
+  if (!found) throw new Error(`Proposal ${id} not found`);
+  change(found);
+  writeAll(proposals);
+  return found;
+}
+
 export function saveProposal(proposal: Proposal): void {
   const proposals = readAll();
   const i = proposals.findIndex((p) => p.id === proposal.id);

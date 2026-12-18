@@ -5,6 +5,9 @@ import { erc20Abi, formatUnits } from "viem";
 import { KEYS, publicClient, SAFE_ADDRESS, USDC } from "./config.ts";
 import { addSignature, execute, getSafe, proposePayment, proposeRaw, reject } from "./safe.ts";
 import { getProposal, listProposals } from "./store.ts";
+import { addEvent, listEvents } from "./events.ts";
+import { register as registerShop } from "./shop.ts";
+import { startShopper } from "./agents.ts";
 
 const app = new Hono();
 app.use("*", cors());
@@ -14,6 +17,39 @@ function fail(c: { json: (body: { error: string }, status: 400 | 404) => Respons
   const status = /not found/i.test(error) ? 404 : 400;
   return c.json({ error }, status);
 }
+
+registerShop(app);
+
+app.get("/events", (c) => {
+  const since = c.req.query("since");
+  return c.json(listEvents(since === undefined ? undefined : Number(since)));
+});
+
+app.post("/events", async (c) => {
+  try {
+    const b = await c.req.json<{ agent?: string; type?: string; text?: string; data?: unknown }>();
+    const agents = ["shopper", "guardian", "human", "system"];
+    const types = ["thought", "tool_call", "tool_result", "verdict", "wallet"];
+    if (!b.agent || !agents.includes(b.agent) || !b.type || !types.includes(b.type) || !b.text) {
+      throw new Error("Need agent (shopper|guardian|human|system), type (thought|tool_call|tool_result|verdict|wallet), text");
+    }
+    return c.json(addEvent({ agent: b.agent as never, type: b.type as never, text: b.text, data: b.data }));
+  } catch (err) {
+    return fail(c, err);
+  }
+});
+
+// Starts the Shopping agent in the background. Watch GET /events for its steps.
+app.post("/agents/shopper", async (c) => {
+  try {
+    const b = await c.req.json<{ task?: string }>();
+    if (!b.task) throw new Error("Need task");
+    startShopper(b.task);
+    return c.json({ started: true });
+  } catch (err) {
+    return fail(c, err);
+  }
+});
 
 app.get("/health", (c) => c.json({ ok: true }));
 
@@ -90,9 +126,9 @@ app.post("/proposals/:id/sign", async (c) => {
 
 app.post("/proposals/:id/reject", async (c) => {
   try {
-    const body = await c.req.json<{ reason?: string }>();
+    const body = await c.req.json<{ reason?: string; actor?: "guardian" | "human" }>();
     if (!body.reason) throw new Error("Need reason");
-    reject(c.req.param("id"), body.reason);
+    reject(c.req.param("id"), body.reason, body.actor === "human" ? "human" : "guardian");
     return c.json(getProposal(c.req.param("id")));
   } catch (err) {
     return fail(c, err);
@@ -118,5 +154,8 @@ try {
 }
 
 const port = Number(process.env.WALLET_PORT || 3001);
-serve({ fetch: app.fetch, port });
-console.log(`wallet api on http://localhost:${port}`);
+// The API can sign with all three test keys, so it listens on this machine only (venue Wi-Fi!).
+// Set WALLET_HOST=0.0.0.0 only if another laptop must reach it, and only on a trusted network.
+const hostname = process.env.WALLET_HOST || "127.0.0.1";
+serve({ fetch: app.fetch, port, hostname });
+console.log(`wallet api on http://${hostname}:${port}`);
