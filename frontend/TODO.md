@@ -6,6 +6,20 @@
 
 ---
 
+## 0. Offen (Stand 18.12., 16:40) – zuerst lesen
+
+1. **Echter API-Test (Lane 3):** Wallet-API starten (`cd wallet && npm install && npm run api`, braucht `.env` vom Wallet-Team), Frontend mit `VITE_USE_MOCKS=false npm run dev`. Happy Path (Kauf → Wächter → Freigeben → Snowtrace-Link) und Phishing Path („Mega Deals“ → Rot) durchklicken. ShopScreen nutzt noch lokales `postRaw` statt `api.proposeRaw` – beim Test prüfen.
+2. **Entscheidung Janis:** Onboarding + Login doppeltes Passwort (Optionen a/b/c in `questions.md`).
+3. **Klären mit Team:** Frontend direkt auf Wallet-API `:3001` oder über `backend/` (Login-Proxy)? Davon hängen CORS/Port-Fragen in `questions.md` ab.
+4. **`npx tsc -b`** einmal lokal laufen lassen (Demo 3 wurde auf 25 USDC geändert, ungeprüft).
+5. **Lane 6 Texte (Janis):** eigene Texte einsetzen (keine `[PLATZHALTER]` mehr im Code, aber Texte noch nicht final).
+6. **iPhone-PWA** am echten Gerät testen (Lane 4).
+7. **Lane 7 Extension:** nur ab 17:00, nur wenn 1–6 erledigt.
+
+Erledigt seit letztem Stand: Szenario-Auswahl (Lane 2 → Lane 3) ist in `api.ts`/`useWallet.ts` eingebaut · Demo 3 auf 25 USDC (wie `docs/submission`) · Repo-Struktur: Frontend liegt auf `main`, Branch `frontend/update`.
+
+---
+
 ## 1. Gemeinsamer Kontext (für alle)
 
 **Produkt:** Self-Custody-Crypto-Wallet. Ein Einkaufs-Agent schlägt Zahlungen vor, ein Wächter-Agent prüft sie (Grün / Gelb / Rot), der Mensch gibt frei. Safe-Multisig auf Avalanche Fuji, Owner = Mensch + Wächter, Threshold 2. Der Einkaufs-Agent ist kein Owner.
@@ -67,7 +81,7 @@
 - **Besitzt:** `src/lib/api.ts`, `src/hooks/useWallet.ts`, `src/screens/AgentScreen.tsx`, `.env.local`
 - **Aufgabe:** `proposeRaw`, `getEvents(since)`, `startShopper(task)` ergänzen. AgentScreen: Live-Feed aus `/events` (statt nur Proposal-Verlauf) und Auftragsfeld aktivieren (`POST /agents/shopper`). Mit `VITE_USE_MOCKS=false` gegen `localhost:3001` testen: Happy Path (propose → Wächter signiert → Mensch „Freigeben“ → execute → Snowtrace-Link) und Phishing Path (reject). Fehler sauber anzeigen. Mock-Szenario-Auswahl von Lane 2 einbinden.
 - **Done-Check:** Eine echte Zahlung läuft im UI durch, Snowtrace-Link öffnet.
-- **Status:** 🟡 api.ts (proposeRaw, getEvents, startShopper) + AgentScreen (Live-Feed, Auftragsfeld) fertig, tsc grün. Live-Test gegen echte API fehlt (API lief nicht). Szenario-Auswahl von Lane 2: noch nicht eingetragen.
+- **Status:** 🟡 api.ts (proposeRaw, getEvents, startShopper) + AgentScreen (Live-Feed, Auftragsfeld) fertig, tsc grün. Live-Test gegen echte API fehlt (API lief nicht). Szenario-Auswahl von Lane 2: ✅ eingebaut.
 - **iPhone:** VITE_WALLET_API=http://<Mac-IP>:3001 npm run dev -- --host
 
 ### Lane 4 · iPhone (PWA)
