@@ -32,7 +32,7 @@ export async function assess(id: string): Promise<Review> {
   const reasons = [...decoded.reasons];
   const raise = (level: Risk, reason: string) => {
     if (RANK[level] > RANK[verdict]) verdict = level;
-    reasons.push(reason);
+    if (!reasons.includes(reason)) reasons.push(reason);
   };
 
   const who = counterparty(decoded);
@@ -51,7 +51,7 @@ export async function assess(id: string): Promise<Review> {
   if (verdict !== "red") {
     tools.push("simulate_transaction");
     const sim = await simulate(p.txData, SAFE_ADDRESS);
-    if (!sim.ok) raise("yellow", `A dry run of this payment fails: ${sim.revertReason}.`);
+    if (!sim.ok) raise("yellow", `A dry run of this payment fails: ${(sim.revertReason ?? "unknown error").replace(/\.+$/, "")}.`);
   }
 
   const result: Review = { verdict, reasons, tools };
