@@ -53,7 +53,7 @@ Explorer API (**verified**: works without an API key, Etherscan format):
 `https://api.routescan.io/v2/network/testnet/evm/43113/etherscan/api?module=account&action=txlist&address=<addr>`
 and `action=tokentx&contractaddress=<USDC>&address=<addr>` for USDC transfers. Use it for the Guardian's "paid this address before?" check. Free tier is about 1–5 requests per second: cache results. Etherscan's API no longer supports Fuji (since 15.11.2026).
 
-## 2b. Proven in code (no gas): `node scratch-check/wallet-proof.mjs`
+## 2b. Proven in code (no gas): `node tools/scratch-check/wallet-proof.mjs`
 
 The script runs the whole flow up to execution against Fuji, with the real test keys, without sending a transaction. Result on 18.12.: all PASS.
 - Predicted Safe (owners Human + Guardian, threshold 2, `saltNonce: "1"`): `0x8F9EB3a1CFC2998768559225a113eF2950dD1565`. Deploying with the same config gives this address; send USDC there only **after** the deploy.
@@ -137,9 +137,9 @@ viem (`import { ... } from 'viem'`):
 ## 6. How to look things up (cheapest and most reliable first)
 
 1. **Installed types**: the primary source for our exact versions.
-   - `grep -n "<name>" scratch-check/node_modules/@safe-global/protocol-kit/dist/src/Safe.d.ts`
+   - `grep -n "<name>" tools/scratch-check/node_modules/@safe-global/protocol-kit/dist/src/Safe.d.ts`
    - other exports: `.../protocol-kit/dist/src/index.d.ts`; viem: `node_modules/viem/_types/`.
-2. **Chain facts**: a small viem script next to `scratch-check/check.mjs` (`getCode`, `getBalance`, `readContract`). Run it from the repo root: `node scratch-check/<file>.mjs`.
+2. **Chain facts**: a small viem script next to `tools/scratch-check/check.mjs` (`getCode`, `getBalance`, `readContract`). Run it from the repo root: `node tools/scratch-check/<file>.mjs`.
 3. **Docs**:
    - Avalanche: `https://build.avax.network/llms.txt` (index) and `llms-full.txt`.
    - Safe: `https://docs.safe.global/reference-sdk-protocol-kit/...` and the guide `https://docs.safe.global/sdk/protocol-kit/guides/signatures/transactions`.

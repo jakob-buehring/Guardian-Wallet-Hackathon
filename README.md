@@ -43,20 +43,20 @@ Jede Person einmal:
    ```
 5. **Claude Code + Grok-MCP** (nur wer Claude nutzt):
    ```powershell
-   cd grok-mcp; npm install
+   cd tools/grok-mcp; npm install
    ```
    Repo-Ordner in Claude Code öffnen, den `grok`-MCP-Server erlauben, mit `/mcp` prüfen. Claude plant und reviewt, Grok schreibt Boilerplate (Regeln in `CLAUDE.md`). Spart Claude-Usage.
 6. **Fuji-Check** (Chain, Safe-Contracts, USDC, Guthaben):
    ```powershell
-   cd scratch-check; npm install; cd ..
-   $env:NODE_PATH='scratch-check/node_modules'; node scratch-check/check.mjs
+   cd tools/scratch-check; npm install; cd ../..
+   $env:NODE_PATH='tools/scratch-check/node_modules'; node tools/scratch-check/check.mjs
    ```
 
 Ohne Claude: Grok direkt in Cursor oder in der Grok-CLI (`grok`) nutzen.
 
 ### Git-Regeln (wichtig)
 
-- **Nie auf `main` committen.** Pro Aufgabe ein neuer Branch `<bereich>/<thema>` (z. B. `wallet/safe-setup`, `guardian/decode`, `app/live-view`, `shopper/fake-shop`), immer vom aktuellen `origin/main`:
+- **Nie auf `main` committen.** Pro Aufgabe ein neuer Branch `<modul>/<thema>`, immer vom aktuellen `origin/main`. Präfixe = Ordnernamen: `backend/`, `wallet/`, `frontend/`, `extension/`, `docs/`, `chore/` (z. B. `wallet/safe-setup`, `backend/login`, `frontend/live-view`):
   ```powershell
   git fetch origin; git switch -c wallet/safe-setup origin/main
   ```
@@ -84,19 +84,27 @@ Regeln:
 
 ### Was im Repo liegt
 
+Ein Ordner pro Modul, ohne tiefere Verschachtelung. Ein Modul hat seine eigene `.gitignore` und Paketdatei (`pom.xml` oder `package.json`), projektweite Doku liegt in `docs/<modul>/`.
+
 | Pfad | Inhalt |
 |---|---|
+| `backend/` | Spring Boot (Java 25): Login, Benutzer, DB (MSSQL), Proxy zur Wallet-API. Start und Details in `backend/README.md` |
+| `wallet/` | Wallet-Modul (TypeScript): Safe, Proposals, Wächter-Checks, Agents, Fake-Shop, Test-Dashboard (`npm run api`, dann http://localhost:3001), Demo-Skript (`npm run demo`) |
+| `frontend/` | Webseite und App (React + Vite + shadcn/ui) |
+| `extension/` | Chrome-Extension (Bonus) |
+| `tools/grok-mcp/` | MCP-Server: Claude ruft Grok über `grok -p` auf (kein API-Key nötig) |
+| `tools/scratch-check/check.mjs` | Fuji-Bereitschafts-Check |
+| `tools/scratch-check/wallet-proof.mjs` | Beweis ohne Gas: Proposal, 2 Signaturen offchain, Decode, Simulation, Zodiac-Check |
+| `docs/backend/WALLET_INTEGRATION.md` | Wie das Backend die Wallet-API anbindet |
+| `docs/frontend/DESIGN.md` | Design des Frontends |
+| `docs/wallet/API.md` | HTTP-API des Wallet-Moduls für Frontend und Backend |
+| `docs/wallet/RESEARCH.md` | Wallet-Recherche für Agents: geprüfte Adressen, Safe-SDK-API, Rezepte, wo man nachschaut |
+| `docs/meetings/` | Meeting-Notizen |
 | `README.md` | dieses Dokument: Projektkontext + Entscheidungen |
 | `CLAUDE.md` | Regeln für Claude Code: welches Modell wofür, was an Grok delegiert wird |
 | `AGENTS.md` | dieselben Regeln für Cursor, die Grok-CLI und andere Agents |
-| `grok-mcp/` | MCP-Server: Claude ruft Grok über `grok -p` auf (kein API-Key nötig) |
-| `wallet/` | Wallet-Modul (TypeScript): Safe, Proposals, Wächter-Checks, Agents, Fake-Shop, Test-Dashboard (`npm run api`, dann http://localhost:3001), Demo-Skript (`npm run demo`) |
-| `docs/wallet/API.md` | HTTP-API des Wallet-Moduls für Frontend und Backend |
-| `docs/meetings/` | Meeting-Notizen |
-| `docs/wallet/RESEARCH.md` | Wallet-Recherche für Agents: geprüfte Adressen, Safe-SDK-API, Rezepte, wo man nachschaut |
 | `.claude/skills/` | Claude-Skills `/ponytail` (minimaler Code) und `/caveman` (kurze Antworten, spart Usage) |
-| `scratch-check/check.mjs` | Fuji-Bereitschafts-Check |
-| `scratch-check/wallet-proof.mjs` | Beweis ohne Gas: Proposal, 2 Signaturen offchain, Decode, Simulation, Zodiac-Check |
+| `.mcp.json` | bindet `tools/grok-mcp/` in Claude Code ein |
 | `.env.example` | Vorlage für `.env` (RPC, Chain-ID, Safe, USDC, Keys) |
 
 ## Pitch in einem Satz

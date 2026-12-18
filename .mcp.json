@@ -2,7 +2,7 @@
   "mcpServers": {
     "grok": {
       "command": "node",
-      "args": ["grok-mcp/server.js"],
+      "args": ["tools/grok-mcp/server.js"],
       "env": {
         "GROK_MODEL": "${GROK_MODEL:-}",
         "GROK_BIN": "${GROK_BIN:-}"

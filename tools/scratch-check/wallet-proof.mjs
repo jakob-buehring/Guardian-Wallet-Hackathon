@@ -1,5 +1,5 @@
 // Wallet research proof: runs the risky parts of the wallet flow on Fuji WITHOUT spending gas.
-// Run from repo root: node scratch-check/wallet-proof.mjs   (needs .env with the 3 test keys; prints addresses only)
+// Run from repo root: node tools/scratch-check/wallet-proof.mjs   (needs .env with the 3 test keys; prints addresses only)
 import "dotenv/config";
 import Safe, { EthSafeSignature, calculateSafeTransactionHash } from "@safe-global/protocol-kit";
 import {
