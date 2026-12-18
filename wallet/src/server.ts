@@ -4,7 +4,7 @@ import { cors } from "hono/cors";
 import { erc20Abi, formatUnits } from "viem";
 import { KEYS, publicClient, SAFE_ADDRESS, USDC } from "./config.ts";
 import { addSignature, execute, getSafe, proposePayment, proposeRaw, reject } from "./safe.ts";
-import { getProposal, listProposals } from "./store.ts";
+import { getProposal, listProposals, onProposalCreated } from "./store.ts";
 import { addEvent, listEvents } from "./events.ts";
 import { register as registerShop } from "./shop.ts";
 import { onExecuted, register as registerGiftcards } from "./giftcards.ts";
@@ -77,15 +77,28 @@ app.post("/agents/shopper", async (c) => {
 });
 
 // Starts the Guardian agent for one proposal in the background. Watch GET /events.
+// New proposals already start it themselves (see onProposalCreated below): then this answers started: false.
 app.post("/agents/guardian/:id", (c) => {
   try {
-    getProposal(c.req.param("id"));
-    startGuardian(c.req.param("id"));
-    return c.json({ started: true });
+    return c.json(startGuardian(c.req.param("id")) ? { started: true } : { started: false, reason: "Guardian already running or done" });
   } catch (err) {
     return fail(c, err);
   }
 });
+
+// Every new proposal (app, extension, Shopping agent, gift card order) gets the Guardian exactly once, right after
+// it is saved. AUTO_GUARDIAN=off turns this off for scripts/demo.ts, which starts the Guardian itself.
+if (process.env.AUTO_GUARDIAN !== "off") {
+  onProposalCreated((p) =>
+    setTimeout(() => {
+      try {
+        startGuardian(p.id);
+      } catch (err) {
+        addEvent({ agent: "guardian", type: "thought", text: `Guardian could not start: ${err instanceof Error ? err.message : String(err)}` });
+      }
+    }, 0),
+  );
+}
 
 app.get("/health", (c) => c.json({ ok: true }));
 

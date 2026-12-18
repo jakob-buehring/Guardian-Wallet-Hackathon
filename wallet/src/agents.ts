@@ -1,7 +1,8 @@
 import { runAgent } from "./agent-runner.ts";
 import { addEvent } from "./events.ts";
-import { review } from "./review.ts";
+import { assess, review } from "./review.ts";
 import { createOrder, quotes, searchProducts } from "./giftcards.ts";
+import { getProposal } from "./store.ts";
 
 // The Shopper is deliberately a price-optimiser that trusts the shop. Security is the Guardian's job, not its own:
 // that is what the demo shows (the Shopper can be fooled, the 2-of-2 wallet with the Guardian cannot).
@@ -40,17 +41,35 @@ Then finish with exactly one of: approve (a normal payment to a known shop, with
 If approve is refused by the wallet, follow its reason: call reject or ask_human instead.
 Write your verdict for a non-technical user in plain language, at most 3 sentences.`;
 
-// Starts the Guardian agent for one proposal. If the agent fails (Grok down, timeout), the rule-based review
-// takes over, so the demo never hangs and a bad proposal is never left unchecked.
-export function startGuardian(id: string): void {
-  runAgent({ agent: "guardian", system: GUARDIAN_SYSTEM, task: `Review proposal ${id}.`, timeoutMs: 90_000 }).catch(async (e) => {
-    addEvent({ agent: "guardian", type: "thought", text: `Agent failed (${e instanceof Error ? e.message : String(e)}). Using the rule-based review.` });
-    try {
-      await review(id);
-    } catch (err) {
-      addEvent({ agent: "guardian", type: "thought", text: `Review failed: ${err instanceof Error ? err.message : String(err)}` });
-    }
-  });
+// One Guardian run per proposal at a time: the auto-start (server.ts), the extension and the app may all ask.
+const guardianRuns = new Set<string>();
+
+// Starts the Guardian agent for one proposal. If the agent fails (Grok down, timeout) or ends without a verdict,
+// the rule-based review takes over, so the demo never hangs and a bad proposal is never left unchecked.
+// Returns false and does nothing if a run is already going or the proposal already has a verdict or is not pending.
+export function startGuardian(id: string): boolean {
+  const p = getProposal(id);
+  if (guardianRuns.has(id) || p.guardian || p.status !== "pending") return false;
+  guardianRuns.add(id);
+  runAgent({ agent: "guardian", system: GUARDIAN_SYSTEM, task: `Review proposal ${id}.`, timeoutMs: 90_000 })
+    .then(
+      () => ruleFallback(id, "The agent ended without a verdict"),
+      (e) => ruleFallback(id, `Agent failed (${e instanceof Error ? e.message : String(e)})`),
+    )
+    .catch((err) => addEvent({ agent: "guardian", type: "thought", text: `Review failed: ${err instanceof Error ? err.message : String(err)}` }))
+    // A stored verdict blocks the next start; without one (e.g. RPC error) the id is free again for a retry.
+    .finally(() => guardianRuns.delete(id));
+  return true;
+}
+
+// The agent stores its own verdict (approve, reject, ask_human). If it did not, the rules decide while the proposal
+// is pending (green signs, red rejects, yellow waits for the human); otherwise they only store the reasons.
+async function ruleFallback(id: string, why: string): Promise<void> {
+  const p = getProposal(id);
+  if (p.guardian) return;
+  if (p.status !== "pending") return void (await assess(id));
+  addEvent({ agent: "guardian", type: "thought", text: `${why}. Using the rule-based review.` });
+  await review(id);
 }
 
 // Fallback when Grok is down: the same gift card steps as the Shopping agent, without AI.

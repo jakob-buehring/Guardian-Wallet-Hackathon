@@ -190,7 +190,7 @@ Rules live in `wallet/src/checks.ts` (decode, simulate, recipient) and `wallet/s
 | Endpoint | Does |
 |---|---|
 | `POST /proposals/:id/review` | One-shot rule-based review. Green: the Guardian signs. Red: rejected with reasons. Yellow: waits for the human. Returns `{ verdict, reasons, tools, action }` |
-| `POST /agents/guardian/:id` | Starts the Guardian **agent** (Grok + tools) for that proposal. If the agent fails, the rule-based review takes over |
+| `POST /agents/guardian/:id` | Starts the Guardian **agent** (Grok + tools) for that proposal. If the agent fails or ends without a verdict, the rule-based review takes over. Returns `{ started: false }` if a run is already going or the proposal already has a verdict |
 | `GET /proposals/:id/decode` | Decoded calls plus risk and plain-English reasons |
 | `GET /proposals/:id/simulate` | `eth_call` as the Safe: `{ ok, revertReason?, returnData? }`. **ok does not mean safe** |
 | `GET /recipient/:address` | `{ blocklisted, knownShop, paidBefore }` |
@@ -198,6 +198,8 @@ Rules live in `wallet/src/checks.ts` (decode, simulate, recipient) and `wallet/s
 | `POST /proposals/:id/guardian-reject { reason }` | Rejects |
 
 The verdict is stored on the proposal as `guardian: { verdict, reasons, tools, at }` and appears in `GET /events` as a `verdict` event.
+
+**Auto-start:** every new proposal (`POST /proposals`, `/proposals/raw`, gift card orders, Shopping agent) starts the Guardian once by itself, so apps only poll the proposal. Start the API with `AUTO_GUARDIAN=off` for `npm run demo`, which starts the Guardian itself.
 
 Typical flows: shop payment → green → Guardian signs → the app signs as human → `POST /proposals/:id/execute`. Phishing `approve(MAX)` → red → rejected, never signed. Yellow (new recipient, over budget) → the app asks the human, the human signs, then `guardian-approve`.
 

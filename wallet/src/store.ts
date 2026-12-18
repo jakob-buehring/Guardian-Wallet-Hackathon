@@ -102,10 +102,17 @@ export function updateProposal(id: string, change: (p: Proposal) => void): Propo
   return found;
 }
 
+// Called once per new proposal, right after it is saved (server.ts starts the Guardian here). Not for updates.
+const createdListeners: ((proposal: Proposal) => void)[] = [];
+export function onProposalCreated(listener: (proposal: Proposal) => void): void {
+  createdListeners.push(listener);
+}
+
 export function saveProposal(proposal: Proposal): void {
   const proposals = readAll();
   const i = proposals.findIndex((p) => p.id === proposal.id);
   if (i === -1) proposals.push(proposal);
   else proposals[i] = proposal;
   writeAll(proposals);
+  if (i === -1) for (const listener of createdListeners) listener(proposal);
 }
