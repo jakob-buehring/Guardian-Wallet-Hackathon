@@ -5,6 +5,15 @@ Claude Code has its own rules in `CLAUDE.md`.
 
 Stack: Avalanche Fuji C-Chain (chain ID 43113), Safe multisig (`@safe-global/protocol-kit`), `viem`, TypeScript, React + Tailwind + shadcn/ui.
 
+Wallet work: read `docs/wallet/RESEARCH.md` first (verified addresses, SDK API, recipes).
+
+## Git workflow (team rule)
+
+- Never commit to `main`. One new branch per task, named `<area>/<topic>` (`wallet/safe-setup`, `guardian/decode`, `app/live-view`, `shopper/fake-shop`), created from the latest `origin/main`: `git fetch origin; git switch -c <area>/<topic> origin/main`.
+- Small commits. Never merge, rebase or force-push shared branches. The devops teammate merges all branches and resolves conflicts.
+- **Push only when the user says so.** You may suggest a push in one line when it helps (a teammate needs the code, or before a handover); push only after a yes.
+- The repo uses SHA-256 object IDs. If a fresh `git init` cannot fetch it, clone it instead.
+
 ## Model usage
 - Use the cheapest model that can do the task. Grok is fine for boilerplate, UI from a spec, tests, fixtures, mock data and docs.
 - Hand Safe setup, signing, key handling and transaction decoding to a teammate with Claude (Opus), or flag it for review. Do not guess on these.

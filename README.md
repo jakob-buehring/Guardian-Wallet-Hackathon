@@ -34,6 +34,16 @@ Jede Person einmal:
 
 Ohne Claude: Grok direkt in Cursor oder in der Grok-CLI (`grok`) nutzen.
 
+### Git-Regeln (wichtig)
+
+- **Nie auf `main` committen.** Pro Aufgabe ein neuer Branch `<bereich>/<thema>` (z. B. `wallet/safe-setup`, `guardian/decode`, `app/live-view`, `shopper/fake-shop`), immer vom aktuellen `origin/main`:
+  ```powershell
+  git fetch origin; git switch -c wallet/safe-setup origin/main
+  ```
+- Kleine Commits. Nicht selbst mergen, nicht rebasen, kein Force-Push. **Unser DevOps-Mensch merged alle Branches und löst die Konflikte.**
+- **Pushen nur, wenn du es sagst.** Claude schlägt einen Push vor, wenn er sinnvoll ist (jemand braucht den Code, Übergabe), und pusht erst nach deinem Ja.
+- Das Repo nutzt SHA-256-Hashes: Immer `git clone`, nicht `git init` + `remote add`.
+
 ### Modelle richtig nutzen (Usage ist knapp)
 
 Jede Person hat ein 5-Stunden-Fenster bei Claude, die Build-Phase dauert 6 Stunden. Grok Premium hat auch ein Limit (`grok usage`).
@@ -60,6 +70,7 @@ Regeln:
 | `CLAUDE.md` | Regeln für Claude Code: welches Modell wofür, was an Grok delegiert wird |
 | `AGENTS.md` | dieselben Regeln für Cursor, die Grok-CLI und andere Agents |
 | `grok-mcp/` | MCP-Server: Claude ruft Grok über `grok -p` auf (kein API-Key nötig) |
+| `docs/wallet/RESEARCH.md` | Wallet-Recherche für Agents: geprüfte Adressen, Safe-SDK-API, Rezepte, wo man nachschaut |
 | `.claude/skills/` | Claude-Skills `/ponytail` (minimaler Code) und `/caveman` (kurze Antworten, spart Usage) |
 | `scratch-check/check.mjs` | Fuji-Bereitschafts-Check |
 | `.env.example` | Vorlage für `.env` (RPC, Chain-ID, Safe, USDC, Keys) |
