@@ -32,6 +32,10 @@ If Spring runs **in Docker**, start the wallet API with `WALLET_HOST=0.0.0.0` an
 
 Put the base URL in `application.yaml`, for example `guardian.wallet.base-url: ${WALLET_API_URL:http://127.0.0.1:3001}`, and use a Spring `RestClient`.
 
+## Status: implemented
+
+Branch `backend/wallet-proxy` has all of this in `back/src/main/java/at/hackathon/guardian/wallet/WalletProxyController.java` (plain controller that passes the wallet's JSON and status code through, plus `WalletProperties`). Tested live: register, propose, Guardian review (green), human sign, execute on Fuji, all through `localhost:8081`. The proposer is forced to `human` on `POST /api/wallet/proposals`. If the wallet API is down, Spring answers 502 with a clear message.
+
 ## Endpoints Spring should expose
 
 All behind login (`/api/**` is already USER or ADMIN). Spring forwards the body and returns the wallet's JSON unchanged. Wallet errors are `{ "error": "..." }` with status 400 or 404: pass them through.
@@ -45,9 +49,13 @@ All behind login (`/api/**` is already USER or ADMIN). Spring forwards the body 
 | `POST /api/wallet/proposals/{id}/human-sign` | `POST /proposals/{id}/sign` with `{ "role": "human" }` | The "Confirm" button |
 | `POST /api/wallet/proposals/{id}/reject` | `POST /proposals/{id}/reject` with `{ "reason": "..." }` | The "Cancel" button |
 | `POST /api/wallet/proposals/{id}/execute` | `POST /proposals/{id}/execute` | Send it once both signed. Returns `{ txUrl }` |
+| `POST /api/wallet/proposals/{id}/review` | `POST /proposals/{id}/review` | Rule-based Guardian review (no AI) |
+| `POST /api/wallet/proposals/{id}/guardian-approve` | `POST /proposals/{id}/guardian-approve` | Guardian signs after a yellow, only once the human signed |
 | `POST /api/wallet/agents/shopper` | `POST /agents/shopper` with `{ "task": "..." }` | Start the Shopping agent. Returns `{ started: true }` |
 | `POST /api/wallet/proposals/{id}/guardian-review` | `POST /agents/guardian/{id}` | Start the Guardian agent on a proposal |
 | `GET /api/wallet/events?since=N` | `GET /events?since=N` | Live view feed |
+
+`review` runs the rule-based check (green signs, red rejects, yellow waits). `guardian-approve` lets the Guardian sign after a yellow once the human signed; the wallet refuses it for red.
 
 Do **not** expose `/sign` with `role: "guardian"`. The Guardian signs only through its own review (`/agents/guardian/{id}` or `/proposals/{id}/review`), because that path enforces the rules (red can never be signed).
 
@@ -91,6 +99,18 @@ Poll `GET /api/wallet/events?since=<last index>` about once a second. Each event
 - `type`: `thought` | `tool_call` | `tool_result` | `verdict` | `wallet`
 
 Show them as a timeline per agent. Events live in memory and are gone when the wallet API restarts.
+
+## Run Spring locally without Docker
+
+No Docker or MSSQL needed: the `h2` profile keeps users in memory (gone after a restart). Needs a JDK 21 or 25.
+
+```powershell
+cd back
+$env:ADMIN_PASSWORD='Admin-Local-1'
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2" "-Djava.version=21"
+```
+
+Then register at `POST http://localhost:8081/api/auth/register` and call `/api/wallet/...` with Basic Auth. Start the wallet API first (`npm run api` in `wallet/`). Use `-Djava.version=25` or drop it when JDK 25 is installed.
 
 ## Try it without Spring first
 

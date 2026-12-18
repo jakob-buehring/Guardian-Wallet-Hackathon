@@ -1,0 +1,126 @@
+openapi: 3.1.0
+
+info:
+  title: Guardian Wallet API
+  version: 0.1.0
+  description: Schnittstellenbeschreibung für das Guardian-Wallet-Backend
+
+tags:
+  - name: Auth
+    description: Registrierung und Anmeldung (HTTP Basic)
+
+security:
+  - basicHttpAuthentication: []
+
+paths:
+  /api/auth/register:
+    post:
+      summary: Registriert einen neuen Benutzer (Rolle USER).
+      operationId: register
+      tags:
+        - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrierungRequest'
+      responses:
+        '201':
+          description: Benutzer angelegt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenutzerResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/auth/me:
+    get:
+      summary: Liefert den aktuell angemeldeten Benutzer (Login-Prüfung).
+      operationId: getMe
+      tags:
+        - Auth
+      responses:
+        '200':
+          description: Angemeldeter Benutzer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenutzerResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    basicHttpAuthentication:
+      type: http
+      scheme: basic
+
+  schemas:
+    RegistrierungRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^[A-Za-z0-9._-]+$'
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72   # BCrypt-Grenze
+
+    BenutzerResponse:
+      type: object
+      required: [id, username, rolle]
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        rolle:
+          $ref: '#/components/schemas/Rolle'
+
+    Rolle:
+      type: string
+      enum: [USER, ADMIN]
+
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Ungültige Anfrage
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Unauthorized:
+      description: Nicht authentifiziert
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: Konflikt (z. B. Username vergeben)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'

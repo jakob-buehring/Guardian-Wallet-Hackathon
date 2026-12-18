@@ -1,0 +1,50 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: guardian
+  config:
+    # .env im Working Directory (IDE-Start). Im Container nicht vorhanden -> Werte kommen aus Env.
+    import: optional:file:.env[.properties]
+  datasource:
+    # Default: IDE-Start gegen den DB-Container (Host-Port 1434, s. docker-compose.yaml).
+    # Im App-Container per Env DB_URL überschrieben.
+    url: ${DB_URL:jdbc:sqlserver://localhost:1434;databaseName=guardian;encrypt=false}
+    username: ${DB_USERNAME:SA}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Schema aus den Entities; bei Bedarf später auf Flyway + validate umstellen
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_batch_fetch_size: 128
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+      roles: ADMIN
+
+logging:
+  level:
+    root: INFO
+    at.hackathon.guardian: INFO
+
+# at.hackathon.guardian.config.GuardianProperties
+guardian:
+  admin-username: admin
+  admin-password: ${ADMIN_PASSWORD:}
+  cors-allowed-origins:
+    - http://localhost:4200
+    - http://localhost:5173
+
+# at.hackathon.guardian.wallet.WalletProperties: Wallet-API (Node, wallet/). Im Container: http://host.docker.internal:3001
+guardian.wallet:
+  base-url: ${WALLET_API_URL:http://127.0.0.1:3001}
