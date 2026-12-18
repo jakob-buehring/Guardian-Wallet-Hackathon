@@ -26,9 +26,41 @@ test("proposal round-trips through the store", () => {
     memo: "round-trip",
     status: "pending",
     createdAt: "2026-12-18T00:00:00.000Z",
+    kind: "payment",
+    history: [],
   };
   saveProposal(proposal);
   assert.deepEqual(getProposal(proposal.id), proposal);
+});
+
+test("old proposals without kind or history still load", () => {
+  const proposal = {
+    id: crypto.randomUUID(),
+    safeTxHash: "0xdef",
+    txData: {
+      to: "0x5425890298aed601595a70AB815c96711a31Bc65",
+      value: "0",
+      data: "0x",
+      operation: "0",
+      safeTxGas: "0",
+      baseGas: "0",
+      gasPrice: "0",
+      gasToken: "0x0000000000000000000000000000000000000000",
+      refundReceiver: "0x0000000000000000000000000000000000000000",
+      nonce: "0",
+    },
+    signatures: {},
+    proposer: "shopper" as const,
+    to: "0x033d100734BF92Caae813b54B0Fe24ab6De18Db8",
+    amountUsdc: "1",
+    memo: "legacy",
+    status: "pending" as const,
+    createdAt: "2026-12-18T00:00:00.000Z",
+  };
+  saveProposal(proposal as Proposal);
+  const loaded = getProposal(proposal.id);
+  assert.equal(loaded.kind, "payment");
+  assert.deepEqual(loaded.history, []);
 });
 
 test("addSignature refuses a tampered safeTxHash", async () => {

@@ -17,6 +17,20 @@ export type StoredSafeTxData = {
   nonce: string;
 };
 
+export type HistoryEntry = {
+  at: string;
+  actor: "shopper" | "human" | "guardian" | "system";
+  action: string;
+  detail?: string;
+};
+
+export type GuardianReview = {
+  verdict: "green" | "yellow" | "red";
+  reasons: string[];
+  tools: string[];
+  at: string;
+};
+
 export type Proposal = {
   id: string;
   safeTxHash: string;
@@ -30,7 +44,18 @@ export type Proposal = {
   rejectReason?: string;
   executedTxHash?: string;
   createdAt: string;
+  kind: "payment" | "raw";
+  history: HistoryEntry[];
+  guardian?: GuardianReview;
 };
+
+function normalize(proposal: Proposal): Proposal {
+  return {
+    ...proposal,
+    kind: proposal.kind ?? "payment",
+    history: proposal.history ?? [],
+  };
+}
 
 const STORE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../data/proposals.json");
 
@@ -42,7 +67,7 @@ function ensureStore() {
 function readAll(): Proposal[] {
   ensureStore();
   const raw = readFileSync(STORE_PATH, "utf8").trim();
-  return raw ? (JSON.parse(raw) as Proposal[]) : [];
+  return raw ? (JSON.parse(raw) as Proposal[]).map(normalize) : [];
 }
 
 function writeAll(proposals: Proposal[]) {

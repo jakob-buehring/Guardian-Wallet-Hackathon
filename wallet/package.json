@@ -6,11 +6,15 @@
     "balances": "tsx scripts/balances.ts",
     "deploy": "tsx scripts/deploy-safe.ts",
     "demo-pay": "tsx scripts/demo-pay.ts",
+    "demo-phish": "tsx scripts/demo-phish.ts",
+    "api": "tsx src/server.ts",
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@hono/node-server": "^1.19.0",
     "@safe-global/protocol-kit": "^8.0.13",
     "dotenv": "^17.2.3",
+    "hono": "^4.10.0",
     "viem": "^2.58.14"
   },
   "devDependencies": {

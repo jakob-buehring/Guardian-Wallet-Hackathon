@@ -57,6 +57,7 @@ export async function proposePayment({
   const tx = await sdk.createTransaction({ transactions: [{ to: USDC, value: "0", data }] });
   const safeTxHash = await sdk.getTransactionHash(tx);
   const id = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
   saveProposal({
     id,
     safeTxHash,
@@ -67,7 +68,44 @@ export async function proposePayment({
     amountUsdc,
     memo,
     status: "pending",
-    createdAt: new Date().toISOString(),
+    createdAt,
+    kind: "payment",
+    history: [{ at: createdAt, actor: proposer, action: "propose", detail: `${amountUsdc} USDC to ${to}` }],
+  });
+  return { id, safeTxHash };
+}
+
+export async function proposeRaw({
+  to,
+  data,
+  value = "0",
+  memo,
+  proposer,
+}: {
+  to: string;
+  data: string;
+  value?: string;
+  memo: string;
+  proposer: "shopper" | "human";
+}): Promise<{ id: string; safeTxHash: string }> {
+  const sdk = await getSafe(KEYS[proposer]);
+  const tx = await sdk.createTransaction({ transactions: [{ to, value, data }] });
+  const safeTxHash = await sdk.getTransactionHash(tx);
+  const id = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  saveProposal({
+    id,
+    safeTxHash,
+    txData: stringifyTxData(tx.data),
+    signatures: {},
+    proposer,
+    to,
+    amountUsdc: "0",
+    memo,
+    status: "pending",
+    createdAt,
+    kind: "raw",
+    history: [{ at: createdAt, actor: proposer, action: "proposeRaw", detail: memo }],
   });
   return { id, safeTxHash };
 }
@@ -85,6 +123,7 @@ export async function addSignature(id: string, role: "human" | "guardian"): Prom
   const sig = signed.getSignature(ADDR[role]);
   if (!sig) throw new Error(`No signature from ${role}`);
   proposal.signatures[sig.signer] = sig.data;
+  proposal.history.push({ at: new Date().toISOString(), actor: role, action: "sign" });
   saveProposal(proposal);
 }
 
@@ -92,6 +131,7 @@ export function reject(id: string, reason: string): void {
   const proposal = getProposal(id);
   proposal.status = "rejected";
   proposal.rejectReason = reason;
+  proposal.history.push({ at: new Date().toISOString(), actor: "guardian", action: "reject", detail: reason });
   saveProposal(proposal);
 }
 
@@ -106,6 +146,12 @@ export async function execute(id: string): Promise<string> {
   const nonce = await sdk.getNonce();
   if (String(proposal.txData.nonce) !== String(nonce)) {
     proposal.status = "stale";
+    proposal.history.push({
+      at: new Date().toISOString(),
+      actor: "system",
+      action: "stale",
+      detail: `nonce ${proposal.txData.nonce} != ${nonce}`,
+    });
     saveProposal(proposal);
     throw new Error(`Proposal nonce ${proposal.txData.nonce} is stale; Safe nonce is ${nonce}`);
   }
@@ -125,6 +171,7 @@ export async function execute(id: string): Promise<string> {
 
   proposal.status = "executed";
   proposal.executedTxHash = result.hash;
+  proposal.history.push({ at: new Date().toISOString(), actor: "system", action: "execute", detail: result.hash });
   saveProposal(proposal);
   return snowtraceTx(result.hash);
 }
