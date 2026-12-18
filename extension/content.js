@@ -50,7 +50,10 @@
   function findProduct() {
     const p = fromJsonLd() || fromMeta();
     if (!p) return null;
-    return { name: p.name.replace(/\s+/g, " ").trim().slice(0, 120), price: Math.round(p.price * 100) / 100, currency: String(p.currency).slice(0, 3).toUpperCase(), site: location.hostname, url: location.href };
+    const img = document.querySelector('meta[property="og:image"]')?.getAttribute("content") || document.querySelector('[itemprop="image"]')?.getAttribute("src") || "";
+    let image;
+    try { image = img ? new URL(img, location.href).href : undefined; } catch { image = undefined; }
+    return { name: p.name.replace(/\s+/g, " ").trim().slice(0, 120), price: Math.round(p.price * 100) / 100, currency: String(p.currency).slice(0, 3).toUpperCase(), site: location.hostname, url: location.href, image };
   }
 
   // ---------- UI (closed shadow root) ----------

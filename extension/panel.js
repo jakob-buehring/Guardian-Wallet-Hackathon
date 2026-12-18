@@ -22,6 +22,11 @@ const state = {
   gEvents: [], // Guardian tool calls and results, for the live checklist
   proofs: {}, // tx hash -> receipt summary
   overlaySent: new Set(),
+  products: [], // catalog, for pictures and shop links
+  balances: [], // gift cards with money left on them
+  redeemed: null, // result of "use my gift card instead"
+  agentTabId: null, // the browser tab the panel drives so you can watch the agent
+  agentUrl: "",
 };
 const EUR_TO_TEST_USDC = 0.1; // demo scale: the test wallet holds ~20 USDC, so 79 € becomes 7.90 test USDC
 
@@ -78,6 +83,12 @@ const usdc = (n) => {
 };
 const signedBy = (p, actor) => p.history.some((x) => x.actor === actor && x.action === "sign");
 const orderOf = (p) => state.orders.find((o) => o.proposalId === p.id);
+const productOf = (id) => state.products.find((x) => x.id === id);
+const imgOf = (id) => productOf(id)?.image || `${API}/img/${encodeURIComponent(id)}`;
+const shopUrl = (id) => `${API}/p/${encodeURIComponent(id)}`;
+const storeUrl = (storeId, productId) => `${API}/cards/${encodeURIComponent(storeId)}?product=${encodeURIComponent(productId)}`;
+const leftFor = (shop) => state.balances.filter((b) => b.shop === shop).reduce((s, b) => s + Number(b.remainingUsdc), 0);
+const ext = (href, text) => h("a", { class: "link ext", href, target: "_blank", rel: "noreferrer" }, text, " ↗");
 
 // ---------- polling ----------
 async function pollSafe() {
@@ -93,11 +104,14 @@ async function pollSafe() {
 
 async function poll() {
   try {
-    const [proposals, orders, events] = await Promise.all([
+    const [proposals, orders, events, balances] = await Promise.all([
       api("GET", "/proposals"),
       api("GET", "/giftcards/orders"),
       api("GET", state.since === undefined ? "/events" : `/events?since=${state.since}`),
+      api("GET", "/giftcards/balances").catch(() => []),
     ]);
+    state.balances = balances;
+    if (!state.products.length || orders.some((o) => !productOf(o.productId))) state.products = await api("GET", "/catalog/search?q=").catch(() => state.products);
     state.proposals = proposals.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     state.orders = orders;
     setOnline(true);
@@ -159,6 +173,7 @@ async function findIt(e) {
   state.item = item;
   state.focusId = null;
   state.page = null;
+  state.redeemed = null;
   state.startedAt = new Date(Date.now() - 2000).toISOString();
   render();
   try {
@@ -174,6 +189,7 @@ async function findIt(e) {
 async function buyFromPage(req) {
   if (!req || (state.page && state.page.at === req.at)) return;
   state.page = req;
+  state.redeemed = null;
   state.error = "";
   state.focusId = null;
   state.item = req.name;
@@ -182,8 +198,9 @@ async function buyFromPage(req) {
   showTab("buy");
   render();
   try {
+    const own = req.url && req.url.startsWith(`${API}/p/`) && productOf(decodeURIComponent(req.url.slice(`${API}/p/`.length).split(/[?#]/)[0]));
     const priceUsdc = Math.round(req.price * EUR_TO_TEST_USDC * 100) / 100;
-    const product = await api("POST", "/catalog/products", { name: req.name, priceUsdc, shop: req.site, url: req.url });
+    const product = own || (await api("POST", "/catalog/products", { name: req.name, priceUsdc, shop: req.site, url: req.url, image: req.image }));
     state.page.productId = product.id;
     state.page.priceUsdc = product.priceUsdc;
     await api("POST", "/agents/shopper", {
@@ -234,8 +251,25 @@ async function cancel(p) {
   }
 }
 
+// The shop's gift card still has enough money on it: cancel the new payment and pay with the card instead.
+async function useCard(p, o) {
+  state.focusId = p.id;
+  state.busyId = p.id;
+  render();
+  try {
+    if (p.status === "pending") await api("POST", `/proposals/${p.id}/reject`, { reason: "Paid with a gift card you already have", actor: "human" });
+    state.redeemed = { ...(await api("POST", "/giftcards/redeem", { productId: o.productId })), productId: o.productId };
+  } catch (err) {
+    state.error = err.message;
+  } finally {
+    state.busyId = null;
+    await poll();
+  }
+}
+
 function reset() {
   state.page = null;
+  state.redeemed = null;
   state.startedAt = null;
   state.focusId = null;
   state.error = "";
@@ -250,7 +284,7 @@ function render() {
   const p = current();
   const o = p && orderOf(p);
   if (p) sideEffects(p);
-  const key = JSON.stringify([state.shopperFinal && state.shopperFinal.at, state.startedAt, state.busyId, state.error, state.page && state.page.at, p && [p.id, p.status, p.guardian, p.history.length], o && [o.status, o.code, o.refundTx], [...state.revealed], p && checks(p).map((c) => c.state + c.text), p && state.proofs[p.executedTxHash]]);
+  const key = JSON.stringify([state.shopperFinal && state.shopperFinal.at, state.startedAt, state.busyId, state.error, state.page && state.page.at, p && [p.id, p.status, p.guardian, p.history.length], o && [o.status, o.code, o.refundTx], [...state.revealed], p && checks(p).map((c) => c.state + c.text), p && state.proofs[p.executedTxHash], state.balances.map((b) => b.orderId + b.remainingUsdc), state.products.length, state.redeemed, state.agentUrl]);
   $("go").disabled = $("offline").hidden === false || flowRunning();
   renderActivity();
   if (key === state.lastKey) return;
@@ -310,8 +344,67 @@ function pageCard() {
     h("p", { class: "sub", style: "margin:0" }, "Demo scale: 1 € = 0.10 test USDC. The shop takes no crypto, so the agent buys a gift card for it."));
 }
 
+// Leftover money on gift cards, so it gets used: "You still have 2 USDC on a SoundWave gift card from GiftHub."
+function cardWallet() {
+  if (!state.balances.length) return null;
+  const grouped = Object.values(state.balances.reduce((acc, b) => {
+    const k = `${b.shop}|${b.store}`;
+    acc[k] = acc[k] ? { ...acc[k], remainingUsdc: Number(acc[k].remainingUsdc) + Number(b.remainingUsdc) } : { ...b };
+    return acc;
+  }, {}));
+  return h("div", { class: "card wallet-cards" },
+    h("h3", {}, "Your gift cards"),
+    h("p", { class: "sub" }, "Money left on cards you bought. The next item from that shop can use it."),
+    h("div", { class: "mini-cards" },
+      grouped.map((b) =>
+        h("div", { class: `mini-card shop-${b.shop.toLowerCase()}` },
+          h("span", { class: "mc-shop" }, b.shop),
+          h("span", { class: "mc-value" }, `${usdc(b.remainingUsdc)} USDC left`),
+          h("span", { class: "mc-store" }, `from ${b.store}`)))));
+}
+
+// Products from the demo shops: pictures you can pick from.
+function showcase() {
+  const items = state.products.filter((x) => !x.id.startsWith("ext-")).slice(0, 12);
+  if (!items.length) return null;
+  return h("div", { class: "showcase" },
+    h("div", { class: "showcase-head" }, h("h2", { class: "section-title" }, "In the demo shops"), ext(`${API}/mall`, "Browse all")),
+    h("div", { class: "products" },
+      items.map((x) =>
+        h("button", {
+          class: "product",
+          title: `Buy ${x.name}`,
+          onclick: () => { $("item").value = x.name.replace(new RegExp(`^${x.shop}\\s*`), ""); $("budget").value = String(Math.max(Number($("budget").value) || 0, Math.ceil(Number(x.priceUsdc) / 5) * 5)); $("ask").requestSubmit(); },
+        },
+          h("img", { src: imgOf(x.id), alt: "", loading: "lazy" }),
+          h("span", { class: "p-name" }, x.name.replace(`${x.shop} `, "")),
+          h("span", { class: "p-meta" }, h("span", {}, x.shop), h("b", {}, `${usdc(x.priceUsdc)} USDC`))))));
+}
+
+function redeemedCard() {
+  const r = state.redeemed;
+  return h("div", { class: "card done" },
+    hero(r.productId, r.product, r.shop),
+    h("h3", {}, "Paid with your gift card"),
+    h("p", { class: "sub" }, `${usdc(r.paidUsdc)} USDC came off your ${r.shop} gift card. No new payment, nothing left the wallet.`),
+    r.cards.length ? h("p", { class: "sub" }, `Still on your ${r.shop} card: ${usdc(r.cards.reduce((s, b) => s + Number(b.remainingUsdc), 0))} USDC`) : null,
+    h("button", { class: "primary", style: "width:100%", onclick: reset }, "Buy something else"));
+}
+
+// Big product picture with where it is bought: the shop and the gift card store, both open in a tab.
+function hero(productId, name, shop, storeId, store) {
+  return h("div", { class: "hero" },
+    h("img", { src: imgOf(productId), alt: "" }),
+    h("div", { class: "hero-text" },
+      h("b", {}, name),
+      h("span", { class: "buy-from" }, "Buy from ", ext(shopUrl(productId), shop)),
+      storeId ? h("span", { class: "buy-from" }, "Gift card from ", ext(storeUrl(storeId, productId), store)) : null));
+}
+
 function flowCards(p, o) {
   const cards = [];
+  if (state.redeemed) return [redeemedCard()];
+  if (!state.startedAt && !p) return [cardWallet(), showcase()].filter(Boolean);
   if (state.startedAt || p) cards.push(stepper(p));
   if (state.page) cards.push(pageCard());
   const gaveUp = state.startedAt && !p && state.shopperFinal && state.shopperFinal.at >= state.startedAt;
@@ -331,6 +424,7 @@ function flowCards(p, o) {
         h("div", { class: "status-line" }, h("span", { class: "spinner" }), `Looking for "${state.item}"...`),
         h("p", { class: "sub", style: "margin:8px 0 0" },
           waited > 150 ? "This takes longer than usual. Check the live feed, or start again." : "The shopping agent searches the shops and picks the closest gift card."),
+        state.agentUrl ? h("button", { class: "ghost watch", style: "margin-top:10px;width:100%", onclick: () => openAgentTab(state.agentUrl, true) }, h("span", { class: "live-dot" }), "Watch the agent in the browser") : null,
         waited > 150 ? h("button", { class: "ghost", style: "margin-top:10px;width:100%", onclick: reset }, "Start again") : null),
     );
   }
@@ -342,8 +436,6 @@ function flowCards(p, o) {
 function details(p, o) {
   const rows = o
     ? [
-        ["Item", o.product],
-        ["Shop", o.shop],
         ["Price", `${usdc(o.productPriceUsdc)} USDC`],
         ["Gift card", `${o.shop} ${usdc(o.cardValueUsdc)} USDC`],
         ["Card store", o.store],
@@ -353,11 +445,11 @@ function details(p, o) {
         ["To", short(p.to)],
       ];
   const total = o ? o.costUsdc : p.amountUsdc;
-  return h("dl", { class: "rows" },
+  return h("div", {}, o ? hero(o.productId, o.product, o.shop, o.storeId, o.store) : null, h("dl", { class: "rows" },
     rows.map(([k, v]) => h("div", { class: "row" }, h("dt", {}, k), h("dd", {}, v))),
     p.kind === "raw"
       ? h("div", { class: "row total" }, h("dt", {}, "You pay"), h("dd", {}, "Unlimited token access"))
-      : h("div", { class: "row total" }, h("dt", {}, "You pay"), h("dd", {}, `${usdc(total)} USDC`)));
+      : h("div", { class: "row total" }, h("dt", {}, "You pay"), h("dd", {}, `${usdc(total)} USDC`))));
 }
 
 // The Guardian's real checks, ticking in live from its tool calls in the event feed.
@@ -453,8 +545,9 @@ function proposalCard(p, o) {
   if (p.status === "executed") {
     const revealed = state.revealed.has(p.id);
     return h("div", { class: "card done" },
+      o ? hero(o.productId, o.product, o.shop, o.storeId, o.store) : null,
       h("h3", {}, o ? "Order delivered" : "Payment sent"),
-      h("p", { class: "sub" }, o ? `${o.product} from ${o.shop}` : p.memo),
+      h("p", { class: "sub" }, o ? `Bought with a ${o.shop} gift card` : p.memo),
       o && o.code
         ? h("div", { class: "giftcard" },
             h("div", { class: "gc-top" }, h("span", {}, `${o.shop} gift card`), h("span", {}, o.store)),
@@ -492,12 +585,57 @@ function proposalCard(p, o) {
     h("h3", {}, humanDone || busy ? "Sending on Avalanche..." : "Approve this purchase?"),
     h("p", { class: "sub" }, p.proposer === "shopper" ? "Proposed by your shopping agent" : "Proposed by you"),
     details(p, o),
+    leftoverNote(p, o, humanDone || busy),
     verdictBox(p),
     humanDone || busy
       ? h("div", { class: "status-line" }, h("span", { class: "spinner" }), "Signing and executing on Fuji...")
       : h("div", { class: "actions" },
           h("button", { class: "ghost", onclick: () => cancel(p) }, "Reject"),
           h("button", { class: "primary", disabled: !p.guardian || red, onclick: () => approve(p) }, red ? "Blocked" : "Approve")));
+}
+
+// "You still have 6 USDC on a SoundWave gift card from GiftHub": offer to use it instead of buying a new card.
+function leftoverNote(p, o, busy) {
+  if (!o) return null;
+  const left = leftFor(o.shop);
+  if (left <= 0) return null;
+  const from = [...new Set(state.balances.filter((b) => b.shop === o.shop).map((b) => b.store))].join(", ");
+  const enough = left + 1e-9 >= Number(o.productPriceUsdc);
+  return h("div", { class: "leftover" },
+    h("span", { class: "lo-icon" }, "🎁"),
+    h("div", {},
+      h("b", {}, `You still have ${usdc(left)} USDC on a ${o.shop} gift card from ${from}.`),
+      h("p", {}, enough ? "That covers this item. Use it, and no new payment is needed." : "Not enough for this item, but you can still use it later."),
+      enough && !busy ? h("button", { class: "ghost sm", onclick: () => useCard(p, o) }, "Use my gift card instead") : null));
+}
+
+// ---------- the agent's browser tab ----------
+// Each step of the shopping agent opens the matching demo shop page in one tab, with the agent's cursor on it.
+function agentPage(e) {
+  const m = /^(\w+)\((.*)\)$/s.exec(String(e.text));
+  if (!m) return null;
+  let a = {};
+  try { a = JSON.parse(m[2]); } catch { /* not JSON */ }
+  const say = (t) => `&agent=${encodeURIComponent(t)}`;
+  const name = (id) => productOf(id)?.name || id;
+  if (m[1] === "search_products" && a.query) return `${API}/mall?q=${encodeURIComponent(a.query)}${say(`Searching the shops for "${a.query}"`)}`;
+  if (m[1] === "quote_giftcard" && a.productId) return `${API}/p/${encodeURIComponent(a.productId)}?${say(`Checking the price of ${name(a.productId)}`)}`;
+  if (m[1] === "buy_giftcard" && a.productId) return `${storeUrl(a.storeId || "gifthub", a.productId)}${say(`Picking the gift card for ${name(a.productId)}. Asking the Guardian and you before paying.`)}`;
+  return null;
+}
+
+async function openAgentTab(url, focus) {
+  state.agentUrl = url;
+  const tabs = globalThis.chrome?.tabs;
+  if (!tabs) return focus && window.open(url, "guardian-agent");
+  try {
+    if (state.agentTabId !== null) {
+      await tabs.update(state.agentTabId, { url, active: true });
+      return;
+    }
+  } catch { /* the tab was closed */ }
+  const t = await tabs.create({ url, active: true });
+  state.agentTabId = t.id;
 }
 
 // ---------- feed ----------
@@ -511,6 +649,10 @@ function addEvents(events) {
   for (const e of first ? events.slice(-12) : events) {
     if (e.agent === "shopper" && e.type === "thought" && e.data && e.data.final) state.shopperFinal = { at: e.at, text: String(e.text) };
     if (e.agent === "guardian" && (e.type === "tool_call" || e.type === "tool_result")) state.gEvents.push(e);
+    if (!first && e.agent === "shopper" && e.type === "tool_call" && state.startedAt && e.at >= state.startedAt) {
+      const url = agentPage(e);
+      if (url) openAgentTab(url, false).catch(() => {});
+    }
     if (e.type === "tool_result") continue; // keep the feed readable: calls, thoughts, verdicts, wallet steps
     const tool = e.type === "tool_call";
     const text = String(e.text).replace(/\s+/g, " ").slice(0, 320);

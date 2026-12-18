@@ -8,6 +8,7 @@ import { getProposal, listProposals } from "./store.ts";
 import { addEvent, listEvents } from "./events.ts";
 import { register as registerShop } from "./shop.ts";
 import { onExecuted, register as registerGiftcards } from "./giftcards.ts";
+import { register as registerPages } from "./pages.ts";
 import { startGuardian, startShopper } from "./agents.ts";
 import { warmUp } from "./agent-runner.ts";
 import { readFileSync } from "node:fs";
@@ -29,6 +30,7 @@ app.get("/", (c) => c.html(readFileSync(dashboardFile, "utf8")));
 
 registerShop(app);
 registerGiftcards(app);
+registerPages(app);
 
 // On-chain proof for the app: block, gas paid in AVAX and who sent it.
 app.get("/tx/:hash", async (c) => {

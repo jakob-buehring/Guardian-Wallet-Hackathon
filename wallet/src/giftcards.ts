@@ -14,8 +14,8 @@ import { addEvent } from "./events.ts";
 import { proposePayment, proposeRaw } from "./safe.ts";
 import { getProposal, type Proposal } from "./store.ts";
 
-export type Product = { id: string; name: string; priceUsdc: string; shop: string; url?: string };
-type Store = { id: string; name: string; payTo: string; discountPercent: number; brands: string[]; denominations: number[]; trap?: boolean };
+export type Product = { id: string; name: string; priceUsdc: string; shop: string; url?: string; emoji?: string; image?: string };
+export type Store = { id: string; name: string; payTo: string; discountPercent: number; brands: string[]; denominations: number[]; trap?: boolean };
 
 export type Quote = {
   productId: string;
@@ -54,10 +54,10 @@ const DATA = resolve(dirname(fileURLToPath(import.meta.url)), "../data");
 const readJson = (file: string) => JSON.parse(readFileSync(resolve(DATA, file), "utf8"));
 // Products from real shop pages ("Buy with Guardian" in the extension), kept in memory until the API restarts.
 const external: Product[] = [];
-const catalog = (): Product[] => [...readJson("catalog.json"), ...external];
+export const catalog = (): Product[] => [...readJson("catalog.json"), ...external];
 
 // Adds a product the user found on a real site. Untrusted page data: validate and cap everything.
-export function addExternalProduct(input: { name?: unknown; priceUsdc?: unknown; shop?: unknown; url?: unknown }): Product {
+export function addExternalProduct(input: { name?: unknown; priceUsdc?: unknown; shop?: unknown; url?: unknown; image?: unknown }): Product {
   const name = String(input.name ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
   const price = Number(input.priceUsdc);
   const shop = String(input.shop ?? "").toLowerCase().replace(/^www\./, "");
@@ -65,13 +65,14 @@ export function addExternalProduct(input: { name?: unknown; priceUsdc?: unknown;
   if (!Number.isFinite(price) || price <= 0 || price > 25) throw new Error("priceUsdc must be above 0 and at most 25 (test wallet)");
   if (!/^[a-z0-9.-]{3,80}$/.test(shop)) throw new Error("shop must be a hostname");
   const url = typeof input.url === "string" && /^https?:\/\//.test(input.url) ? input.url.slice(0, 500) : undefined;
+  const image = typeof input.image === "string" && /^https:\/\//.test(input.image) ? input.image.slice(0, 500) : undefined;
   const existing = external.find((p) => p.name === name && p.shop === shop);
   if (existing) return existing;
-  const p: Product = { id: `ext-${randomUUID().slice(0, 8)}`, name, priceUsdc: money(price), shop, url };
+  const p: Product = { id: `ext-${randomUUID().slice(0, 8)}`, name, priceUsdc: money(price), shop, url, image };
   external.push(p);
   return p;
 }
-const stores = (): Store[] => readJson("giftcards.json").stores;
+export const stores = (): Store[] => readJson("giftcards.json").stores;
 
 const ordersPath = () => process.env.WALLET_ORDERS_FILE || resolve(DATA, "orders.json");
 function readOrders(): Order[] {
@@ -207,6 +208,32 @@ function view(o: Order): Order {
   return status === "delivered" ? { ...rest, status, code: c } : { ...rest, status };
 }
 
+// Gift cards with money left on them, one entry per card. The rest of a card can pay for the next item of that shop.
+export type CardBalance = { orderId: string; shop: string; store: string; remainingUsdc: string; code: string };
+export function balances(): CardBalance[] {
+  return readOrders()
+    .filter((o) => o.status === "delivered" && o.code && Number(o.remainingUsdc) > 0)
+    .map((o) => ({ orderId: o.id, shop: o.shop, store: o.store, remainingUsdc: o.remainingUsdc!, code: o.code! }));
+}
+
+// Pay a product only with the money left on this shop's gift cards: no new on-chain payment, so no Guardian review needed.
+export function redeemWithBalance(productId: string): { product: string; shop: string; paidUsdc: string; cards: CardBalance[] } {
+  const p = catalog().find((x) => x.id === productId);
+  if (!p) throw new Error(`Product ${productId} not found`);
+  const cards = balances().filter((b) => b.shop === p.shop);
+  let due = Number(p.priceUsdc);
+  const total = cards.reduce((s, b) => s + Number(b.remainingUsdc), 0);
+  if (total + 1e-9 < due) throw new Error(`Only ${money(total)} USDC left on ${p.shop} gift cards, the item costs ${p.priceUsdc} USDC`);
+  for (const b of cards) {
+    if (due <= 0) break;
+    const take = Math.min(due, Number(b.remainingUsdc));
+    due = Math.round((due - take) * 100) / 100;
+    updateOrder(b.orderId, (o) => (o.remainingUsdc = money(Number(o.remainingUsdc) - take)));
+  }
+  addEvent({ agent: "system", type: "wallet", text: `Paid ${p.name} with ${p.priceUsdc} USDC left on your ${p.shop} gift card. No new payment needed.` });
+  return { product: p.name, shop: p.shop, paidUsdc: p.priceUsdc, cards: balances().filter((b) => b.shop === p.shop) };
+}
+
 export function listOrders(): Order[] {
   return readOrders().map(view).reverse();
 }
@@ -238,6 +265,16 @@ export function register(app: Hono) {
     }
   });
   app.get("/giftcards/orders", (c) => c.json(listOrders()));
+  app.get("/giftcards/balances", (c) => c.json(balances()));
+  app.post("/giftcards/redeem", async (c) => {
+    try {
+      const body = await c.req.json<{ productId?: string }>();
+      if (!body.productId) return c.json({ error: "Need productId" }, 400);
+      return c.json(redeemWithBalance(body.productId));
+    } catch (e) {
+      return c.json({ error: e instanceof Error ? e.message : String(e) }, 400);
+    }
+  });
   app.get("/giftcards/orders/:id", (c) => {
     const o = readOrders().find((x) => x.id === c.req.param("id"));
     return o ? c.json(view(o)) : c.json({ error: "Order not found" }, 404);

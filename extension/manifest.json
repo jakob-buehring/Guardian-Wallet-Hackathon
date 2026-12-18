@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Guardian Wallet",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tell it what you want. A shopping agent buys it with a gift card, a Guardian agent checks every payment, you approve. Avalanche Fuji testnet.",
   "icons": {
     "128": "icons/icon-192.png",

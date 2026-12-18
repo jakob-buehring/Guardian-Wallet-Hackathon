@@ -1,14 +1,14 @@
 [
-  { "id": "sw-buds", "name": "SoundWave Buds wireless earbuds", "priceUsdc": "12", "shop": "SoundWave" },
-  { "id": "sw-headphones", "name": "SoundWave Studio wireless headphones", "priceUsdc": "18", "shop": "SoundWave" },
-  { "id": "sw-speaker", "name": "SoundWave Mini bluetooth speaker", "priceUsdc": "9", "shop": "SoundWave" },
-  { "id": "pt-novel", "name": "PageTurner paperback novel", "priceUsdc": "4", "shop": "PageTurner" },
-  { "id": "pt-cookbook", "name": "PageTurner cookbook, hardcover", "priceUsdc": "7", "shop": "PageTurner" },
-  { "id": "pt-ebook-reader", "name": "PageTurner e-book reader", "priceUsdc": "24", "shop": "PageTurner" },
-  { "id": "bb-beans", "name": "BrewBox coffee beans, 1 kg", "priceUsdc": "6", "shop": "BrewBox" },
-  { "id": "bb-mug", "name": "BrewBox travel mug", "priceUsdc": "3", "shop": "BrewBox" },
-  { "id": "bb-grinder", "name": "BrewBox hand coffee grinder", "priceUsdc": "14", "shop": "BrewBox" },
-  { "id": "pp-game", "name": "PlayPoint video game download", "priceUsdc": "11", "shop": "PlayPoint" },
-  { "id": "pp-controller", "name": "PlayPoint wireless game controller", "priceUsdc": "16", "shop": "PlayPoint" },
-  { "id": "pp-headset", "name": "PlayPoint gaming headset", "priceUsdc": "13", "shop": "PlayPoint" }
+  { "id": "sw-buds", "name": "SoundWave Buds wireless earbuds", "priceUsdc": "12", "shop": "SoundWave", "emoji": "🎧" },
+  { "id": "sw-headphones", "name": "SoundWave Studio wireless headphones", "priceUsdc": "18", "shop": "SoundWave", "emoji": "🎧" },
+  { "id": "sw-speaker", "name": "SoundWave Mini bluetooth speaker", "priceUsdc": "9", "shop": "SoundWave", "emoji": "🔊" },
+  { "id": "pt-novel", "name": "PageTurner paperback novel", "priceUsdc": "4", "shop": "PageTurner", "emoji": "📕" },
+  { "id": "pt-cookbook", "name": "PageTurner cookbook, hardcover", "priceUsdc": "7", "shop": "PageTurner", "emoji": "📗" },
+  { "id": "pt-ebook-reader", "name": "PageTurner e-book reader", "priceUsdc": "24", "shop": "PageTurner", "emoji": "📱" },
+  { "id": "bb-beans", "name": "BrewBox coffee beans, 1 kg", "priceUsdc": "6", "shop": "BrewBox", "emoji": "🫘" },
+  { "id": "bb-mug", "name": "BrewBox travel mug", "priceUsdc": "3", "shop": "BrewBox", "emoji": "☕" },
+  { "id": "bb-grinder", "name": "BrewBox hand coffee grinder", "priceUsdc": "14", "shop": "BrewBox", "emoji": "⚙️" },
+  { "id": "pp-game", "name": "PlayPoint video game download", "priceUsdc": "11", "shop": "PlayPoint", "emoji": "👾" },
+  { "id": "pp-controller", "name": "PlayPoint wireless game controller", "priceUsdc": "16", "shop": "PlayPoint", "emoji": "🎮" },
+  { "id": "pp-headset", "name": "PlayPoint gaming headset", "priceUsdc": "13", "shop": "PlayPoint", "emoji": "🎧" }
 ]
