@@ -5,6 +5,25 @@
 > **Update 18.12.: Wechsel von Solana/Squads auf Avalanche/Safe** (Pflicht für den Crypto-Track „Onchain agents“).
 > **Update 18.12.: Kein Grok-API-Key** – nur 1 Monat Grok Premium gratis. Claude→Grok läuft deshalb über die Grok-CLI (siehe Setup).
 
+## How we use Avalanche (for judges)
+
+Guardian Wallet is a self-custody wallet that an AI shopping agent can use without being able to drain it. **Track: Onchain agents, network: Avalanche Fuji C-Chain (43113).**
+
+- **Wallet:** a [Safe 2-of-2 smart account](https://testnet.snowtrace.io/address/0x8F9EB3a1CFC2998768559225a113eF2950dD1565) on Fuji. Owners: the human and the Guardian agent, threshold 2. The Shopping agent is **not an owner**: it can only propose, so nobody can bypass the Guardian.
+- **Money:** Circle test USDC on Fuji. Payments are normal Safe `execTransaction` calls, signed offchain with EIP-712 and executed by the backend (`wallet/src/safe.ts`).
+- **Shopping agent:** Grok with tools `search_shop`, `get_checkout`, `propose_payment`. The shop answers HTTP 402 with the payment terms (x402 style). A malicious checkout asks for an unlimited `approve` instead.
+- **Guardian agent (in progress):** Grok that chooses its own tools per proposal: calldata decoding (viem), `eth_call` simulation as the Safe, recipient history from the Routescan API. It signs, asks the human, or rejects with a plain-language reason.
+- **Optional (planned):** a Zodiac Delay module as a 7-day emergency exit; its contracts are already deployed on Fuji.
+- **Real transactions on Fuji:** [payment 1](https://testnet.snowtrace.io/tx/0x2081d6be096a5e4d9ea1545a725485dc78731162dcd33374703f53ced2f61884), [payment 2](https://testnet.snowtrace.io/tx/0xa9482338f2eb6ad46b7d99718089e1c5c0a3f48a06ea7cbee07ae45859ddb570), each signed by both owners.
+
+How to run (Node 22+, test keys in `.env`, Grok CLI signed in with `grok login`):
+```
+cd wallet && npm install
+npm run api            # http://localhost:3001 shows a test dashboard
+npm run agent:shopper -- "Buy printer paper, max 20 USDC"
+```
+API reference: `docs/wallet/API.md`. Research notes: `docs/wallet/RESEARCH.md`.
+
 ## Setup für das Team (zuerst lesen)
 
 Jede Person einmal:
