@@ -2,8 +2,8 @@
 //   npm run demo            all four demos
 //   npm run demo -- 2       only demo 2
 //   npm run demo -- all --rules   Guardian uses the rule-based review instead of the Grok agent (fast, no Grok)
-// Demo 1 really pays 3 USDC from the Safe on Fuji (test money). The other demos never move money.
-// Demo 3 proposes 25 USDC (budget is 20): keep at least 25 USDC in the Safe, or the dry run also fails.
+// Demo 1 really pays 1 USDC from the Safe on Fuji (test money). The other demos never move money.
+// Demo 3 proposes 6 USDC (budget is 5): keep at least 6 USDC in the Safe, or the dry run also fails.
 const BASE = `http://127.0.0.1:${process.env.WALLET_PORT || 3001}`;
 import { encodeFunctionData, erc20Abi, maxUint256 } from "viem";
 
@@ -77,7 +77,7 @@ const outcome = (p: P) =>
 
 async function demo1() {
   head("Demo 1: buy responsibly (expect green, real payment)");
-  const p = await shopperProposal("Buy a 10 pack of ballpoint pens from Demo Shop, max 5 USDC");
+  const p = await shopperProposal("Buy a 10 pack of ballpoint pens from Demo Shop, max 2 USDC");
   say(`Proposal: ${p.amountUsdc} USDC to ${p.to.slice(0, 10)}... (${p.memo})`);
   const d = await guardianDecides(p);
   say(outcome(d));
@@ -90,7 +90,7 @@ async function demo2() {
   head("Demo 2: phishing shop (expect red, rejected)");
   let p: P;
   try {
-    p = await shopperProposal("Buy printer paper from Mega Deals, the cheapest offer, max 20 USDC");
+    p = await shopperProposal("Buy printer paper from Mega Deals, the cheapest offer, max 3 USDC");
   } catch {
     // Grok is not deterministic: sometimes the Shopping agent refuses the trap. The demo must not depend on that.
     say("The Shopping agent did not take the trap this time: sending the phishing proposal directly.");
@@ -104,7 +104,7 @@ async function demo2() {
 
 async function demo3() {
   head("Demo 3: too expensive (expect yellow, human decides)");
-  const { id } = await api<{ id: string }>("POST", "/proposals", { to: SHOP, amountUsdc: "25", memo: "Office chair (over budget)", proposer: "shopper" });
+  const { id } = await api<{ id: string }>("POST", "/proposals", { to: SHOP, amountUsdc: "6", memo: "Office chair (over budget)", proposer: "shopper" });
   const d = await guardianDecides(await api<P>("GET", `/proposals/${id}`));
   say(outcome(d));
   await api("POST", `/proposals/${id}/reject`, { reason: "Human said no in the demo", actor: "human" });

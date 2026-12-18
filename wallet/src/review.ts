@@ -6,7 +6,7 @@ import { addSignature, reject } from "./safe.ts";
 import { checkRecipient, decode, simulate, type Decoded, type Risk } from "./checks.ts";
 import { getProposal, updateProposal, type Proposal } from "./store.ts";
 
-export const BUDGET_USDC = 20; // a single USDC payment above this needs the human
+export const BUDGET_USDC = Number(process.env.BUDGET_USDC || 5); // a single USDC payment above this needs the human (small: test USDC is scarce)
 
 const RANK: Record<Risk, number> = { green: 0, yellow: 1, red: 2 };
 
