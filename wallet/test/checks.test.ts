@@ -69,3 +69,19 @@ test("a multiSend hiding an approve(MAX) is red", () => {
   assert.deepEqual(r.calls.map((c) => c.functionName), ["transfer", "approve"]);
   assert.match(r.reasons.join(" "), /unlimited access/);
 });
+
+const ZERO = "0x0000000000000000000000000000000000000000";
+
+test("a normal payment with all gas fields at zero stays green", () => {
+  const tx = { ...usdcTx(transfer(SHOP)), baseGas: "0", gasPrice: "0", gasToken: ZERO, refundReceiver: ZERO };
+  assert.equal(decode(tx, SAFE).risk, "green");
+});
+
+test("a hidden gas refund (gasPrice, baseGas, gasToken or refundReceiver) is red", () => {
+  const base = usdcTx(transfer(SHOP));
+  for (const extra of [{ gasPrice: "1" }, { baseGas: "1000" }, { gasToken: USDC }, { refundReceiver: STRANGER }]) {
+    const r = decode({ ...base, ...extra }, SAFE);
+    assert.equal(r.risk, "red", JSON.stringify(extra));
+    assert.match(r.reasons.join(" "), /gas refund/);
+  }
+});

@@ -15,8 +15,18 @@ import {
 } from "viem";
 
 export type Risk = "green" | "yellow" | "red";
-/** The part of a stored Safe tx (SafeTransactionData) the Guardian looks at. */
-export type TxLike = { to: string; value?: string | number | bigint; data?: string; operation?: number };
+/** The part of a stored Safe tx (SafeTransactionData) the Guardian looks at. Pass the full stored tx.data:
+ * the gas/refund fields below make the Safe pay out to refundReceiver after execution, so they must be checked too. */
+export type TxLike = {
+  to: string;
+  value?: string | number | bigint;
+  data?: string;
+  operation?: number;
+  baseGas?: string | number | bigint;
+  gasPrice?: string | number | bigint;
+  gasToken?: string;
+  refundReceiver?: string;
+};
 export type DecodedCall = { to: Address; functionName: string | null; args: readonly unknown[] };
 export type Decoded = { calls: DecodedCall[]; risk: Risk; reasons: string[] };
 export type SimResult = { ok: boolean; revertReason?: string; returnData?: Hex };
@@ -169,6 +179,20 @@ export function decode(txData: TxLike, safeAddress: string): Decoded {
         return flag("yellow", `It calls ${functionName}, which isn't a payment.`);
     }
   };
+
+  // Safe pays (gasUsed + baseGas) * gasPrice in gasToken to refundReceiver out of the Safe itself.
+  // A normal payment never needs this, so any non-zero value is a hidden payout. Missing fields count as zero.
+  const nonZero = (x: unknown) => {
+    try {
+      return BigInt((x as string | number | bigint | undefined) ?? 0) !== 0n;
+    } catch {
+      return true; // unreadable: treat as suspicious
+    }
+  };
+  const notZeroAddress = (a: string | undefined) => !!a && !/^0x0{40}$/i.test(a);
+  if (nonZero(txData.gasPrice) || nonZero(txData.baseGas) || notZeroAddress(txData.gasToken) || notZeroAddress(txData.refundReceiver)) {
+    flag("red", "It asks your wallet to pay a gas refund to another address, which can be used to take funds.");
+  }
 
   visit(txData, 0);
   if (calls.length === 0 && reasons.length === 0) flag("red", "The transaction contains no calls.");
