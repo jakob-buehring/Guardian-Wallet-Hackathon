@@ -8,6 +8,9 @@ import { getProposal, listProposals } from "./store.ts";
 import { addEvent, listEvents } from "./events.ts";
 import { register as registerShop } from "./shop.ts";
 import { startShopper } from "./agents.ts";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const app = new Hono();
 app.use("*", cors());
@@ -17,6 +20,10 @@ function fail(c: { json: (body: { error: string }, status: 400 | 404) => Respons
   const status = /not found/i.test(error) ? 404 : 400;
   return c.json({ error }, status);
 }
+
+// Test dashboard: open http://localhost:3001 to start the agent, see the live log and click through proposals.
+const dashboardFile = resolve(dirname(fileURLToPath(import.meta.url)), "../public/index.html");
+app.get("/", (c) => c.html(readFileSync(dashboardFile, "utf8")));
 
 registerShop(app);
 

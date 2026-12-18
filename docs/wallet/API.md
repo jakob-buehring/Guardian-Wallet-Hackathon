@@ -178,3 +178,7 @@ How an agent runs (`wallet/src/agent-runner.ts`): the Grok CLI (`grok -p`, signe
 - Agents only get MCP tools, never raw HTTP or a shell. Keep it that way: an agent with `curl` can call `/sign` and skip the Guardian.
 - CORS is open (`*`) so the frontend dev server can call the API. Any website open in your browser can call it too while it runs.
 - Proposals made at the same time get the same Safe nonce; after one executes, the others become `stale` and must be proposed again.
+
+## Test dashboard
+
+`GET /` serves a one-page dashboard (`wallet/public/index.html`): Safe balance, a button to start the Shopping agent, buttons to add a phishing proposal or a 1 USDC test payment, every proposal with sign / execute / reject buttons, and the live log. Open `http://localhost:3001` while `npm run api` runs. It is a test tool, not the product UI: the "Sign as Guardian (test)" button signs without any review.

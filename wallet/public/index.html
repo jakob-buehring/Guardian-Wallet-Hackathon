@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guardian Wallet: test dashboard</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 0; background: #f5f5f7; color: #1d1d1f; }
+  header { background: #1d1d1f; color: #fff; padding: 12px 20px; display: flex; gap: 24px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 20px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  section { background: #fff; border-radius: 8px; padding: 14px 16px; box-shadow: 0 1px 2px #0002; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 10px; color: #6e6e73; }
+  button { font: inherit; padding: 5px 10px; border: 1px solid #c7c7cc; border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { background: #f0f0f5; }
+  button.primary { background: #0a60ff; color: #fff; border-color: #0a60ff; }
+  button.danger { color: #c00; }
+  button:disabled { opacity: .4; cursor: default; }
+  input[type=text] { font: inherit; padding: 5px 8px; border: 1px solid #c7c7cc; border-radius: 6px; width: 320px; max-width: 100%; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .proposal { border: 1px solid #e5e5ea; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .proposal .top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .badge { padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #e5e5ea; }
+  .badge.pending { background: #fff3cd; } .badge.executed { background: #d3f9d8; } .badge.rejected { background: #ffd6d6; } .badge.stale { background: #e5e5ea; }
+  .badge.green { background: #d3f9d8; } .badge.yellow { background: #fff3cd; } .badge.red { background: #ffd6d6; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; }
+  .muted { color: #6e6e73; }
+  #events { max-height: 70vh; overflow: auto; font-size: 13px; }
+  .ev { padding: 3px 0; border-bottom: 1px solid #f0f0f5; }
+  .ev .who { font-weight: 600; margin-right: 6px; }
+  .ev.tool_call .t, .ev.tool_result .t { color: #6e6e73; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .ev.verdict .t { font-weight: 600; } .ev.wallet .t { color: #0a7a2f; }
+  #msg { margin-left: auto; color: #c00; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Guardian Wallet: test dashboard</h1>
+  <span id="safe" class="muted">loading…</span>
+  <span id="msg"></span>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Start</h2>
+      <div class="row">
+        <input type="text" id="task" value="Buy printer paper, max 20 USDC">
+        <button class="primary" id="runShopper">Run Shopping agent</button>
+      </div>
+      <div class="row">
+        <button id="phish">Add phishing proposal (approve MAX)</button>
+        <button id="pay">Add 1 USDC test payment</button>
+      </div>
+      <div class="muted">The agent takes about 30 s. Watch the log on the right.</div>
+    </section>
+    <section style="margin-top:16px">
+      <h2>Proposals</h2>
+      <div id="proposals"></div>
+    </section>
+  </div>
+  <section>
+    <h2>Live log (agents and wallet)</h2>
+    <div id="events"></div>
+  </section>
+</main>
+<script>
+const USDC = "0x5425890298aed601595a70AB815c96711a31Bc65";
+const SHOPPER = "0x033d100734BF92Caae813b54B0Fe24ab6De18Db8";
+const PHISHER = "0x00000000000000000000000000000000DeaDBeef";
+const $ = (id) => document.getElementById(id);
+let lastEvent = -1;
+const seen = new Set(); // overlapping refreshes must not show an event twice
+
+// All text goes in via textContent: agent output is untrusted.
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k === "class" ? (e.className = v) : k === "onclick" ? (e.onclick = v) : e.setAttribute(k, v);
+  for (const k of kids) e.append(k);
+  return e;
+}
+function flash(text) { $("msg").textContent = text; if (text) setTimeout(() => ($("msg").textContent = ""), 6000); }
+async function api(method, path, body) {
+  const res = await fetch(path, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+  return data;
+}
+async function act(fn) { try { await fn(); } catch (e) { flash(e.message); } refresh(); }
+
+$("runShopper").onclick = () => act(() => api("POST", "/agents/shopper", { task: $("task").value }));
+$("pay").onclick = () => act(() => api("POST", "/proposals", { to: SHOPPER, amountUsdc: "1", memo: "Test payment", proposer: "shopper" }));
+$("phish").onclick = () => act(() => {
+  const data = "0x095ea7b3" + "0".repeat(24) + PHISHER.slice(2).toLowerCase() + "f".repeat(64);
+  return api("POST", "/proposals/raw", { to: USDC, data, memo: "Phishing shop checkout", proposer: "shopper" });
+});
+
+function short(a) { return a ? a.slice(0, 8) + "…" + a.slice(-4) : ""; }
+
+function renderProposal(p) {
+  const sigs = Object.keys(p.signatures).length;
+  const box = el("div", { class: "proposal" });
+  box.append(el("div", { class: "top" },
+    el("span", {}, el("b", {}, p.kind === "raw" ? "Raw call" : `${p.amountUsdc} USDC`), ` → ${short(p.to)}  `, el("span", { class: "muted" }, p.memo)),
+    el("span", { class: "badge " + p.status }, p.status)));
+  const line = el("div", { class: "muted" }, `id ${p.id.slice(0, 8)} · signatures ${sigs}/2 · proposed by ${p.proposer}`);
+  if (p.guardian) line.append(" · Guardian: ", el("span", { class: "badge " + p.guardian.verdict }, p.guardian.verdict));
+  box.append(line);
+  if (p.guardian) box.append(el("div", { class: "muted" }, (p.guardian.reasons || []).join(" ")));
+  if (p.rejectReason) box.append(el("div", { class: "muted" }, "Rejected: " + p.rejectReason));
+  if (p.executedTxHash) box.append(el("div", {}, el("a", { href: "https://testnet.snowtrace.io/tx/" + p.executedTxHash, target: "_blank" }, "View on Snowtrace")));
+  if (p.status === "pending") {
+    const row = el("div", { class: "row" });
+    const has = (who) => Object.keys(p.signatures).length && p.history.some((h) => h.action === "sign" && h.actor === who);
+    row.append(
+      el("button", { onclick: () => act(() => api("POST", `/proposals/${p.id}/sign`, { role: "human" })) }, has("human") ? "Human signed ✓" : "Sign as Human"),
+      el("button", { onclick: () => act(() => api("POST", `/proposals/${p.id}/sign`, { role: "guardian" })) }, has("guardian") ? "Guardian signed ✓" : "Sign as Guardian (test)"),
+      el("button", { class: "primary", onclick: () => act(() => api("POST", `/proposals/${p.id}/execute`, {})) }, "Execute"),
+      el("button", { class: "danger", onclick: () => act(() => api("POST", `/proposals/${p.id}/reject`, { reason: "Rejected in the test dashboard", actor: "human" })) }, "Reject"));
+    box.append(row);
+  }
+  return box;
+}
+
+async function refresh() {
+  try {
+    const [safe, proposals, events] = await Promise.all([api("GET", "/safe"), api("GET", "/proposals"), api("GET", "/events?since=" + lastEvent)]);
+    $("safe").textContent = `Safe ${short(safe.address)} · ${safe.usdcBalance} USDC · needs ${safe.threshold} of ${safe.owners.length} signatures · nonce ${safe.nonce}`;
+    const list = $("proposals"); list.replaceChildren(...proposals.map(renderProposal));
+    if (!proposals.length) list.append(el("div", { class: "muted" }, "No proposals yet."));
+    const log = $("events");
+    for (const e of events) {
+      if (seen.has(e.index)) continue;
+      seen.add(e.index);
+      lastEvent = Math.max(lastEvent, e.index);
+      log.prepend(el("div", { class: "ev " + e.type }, el("span", { class: "who" }, e.agent), el("span", { class: "t" }, e.text)));
+    }
+  } catch (e) { flash("API not reachable: " + e.message); }
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
