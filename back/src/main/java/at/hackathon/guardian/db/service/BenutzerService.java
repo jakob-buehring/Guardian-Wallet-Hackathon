@@ -2,7 +2,6 @@ package at.hackathon.guardian.db.service;
 
 import at.hackathon.guardian.db.model.Benutzer;
 import at.hackathon.guardian.db.model.BenutzerRolle;
-import at.hackathon.guardian.db.repository.BenutzerRepository;
 import at.hackathon.guardian.exception.ConflictException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +16,7 @@ import java.util.Optional;
 @Slf4j
 public class BenutzerService {
 
-    private final BenutzerRepository benutzerRepository;
+    private final BenutzerRolle.BenutzerRepository benutzerRepository;
     private final PasswordEncoder passwordEncoder;
 
     public Benutzer registrieren(String username, String rawPassword, BenutzerRolle rolle) {

@@ -8,3 +8,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+
+guardian:
+  # H2 hat das MSSQL-Schema nicht
+  demo-daten: false
