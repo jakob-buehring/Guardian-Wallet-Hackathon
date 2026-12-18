@@ -2,6 +2,14 @@
 
 Project context, decisions and the team split are in `README.md`. Read only the section you need, not the whole file.
 Stack: Avalanche Fuji C-Chain (43113), Safe multisig (`@safe-global/protocol-kit`), `viem`, TypeScript.
+Wallet work (Safe, signing, keys, decoding, simulation): read `docs/wallet/RESEARCH.md` first. It has verified addresses, the SDK API and how to look things up.
+
+# Git workflow (team rule)
+
+- Never commit to `main`. One new branch per task, named `<area>/<topic>` (`wallet/safe-setup`, `guardian/decode`, `app/live-view`, `shopper/fake-shop`), created from the latest `origin/main`: `git fetch origin; git switch -c <area>/<topic> origin/main`.
+- Small commits. Never merge, rebase or force-push shared branches. The devops teammate merges all branches and resolves conflicts.
+- **Push only when the user says so.** You may suggest a push in one line when it helps (a teammate needs the code, or before a handover); push only after a yes.
+- The repo uses SHA-256 object IDs. If a fresh `git init` cannot fetch it, clone it instead.
 
 # Model usage (Claude usage is limited: 4 people, a 6-hour build)
 

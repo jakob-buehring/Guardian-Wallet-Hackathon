@@ -1,0 +1,10 @@
+# Lokaler Start ohne Docker/MSSQL: Daten nur im Speicher, weg nach dem Beenden.
+# Start: ./mvnw spring-boot:run -Dspring-boot.run.profiles=h2   (ADMIN_PASSWORD optional setzen)
+spring:
+  datasource:
+    url: jdbc:h2:mem:guardian;MODE=MSSQLServer;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop

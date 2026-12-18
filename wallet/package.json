@@ -1,0 +1,31 @@
+{
+  "name": "wallet",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "balances": "tsx scripts/balances.ts",
+    "deploy": "tsx scripts/deploy-safe.ts",
+    "demo-pay": "tsx scripts/demo-pay.ts",
+    "demo-phish": "tsx scripts/demo-phish.ts",
+    "api": "tsx src/server.ts",
+    "agent:shopper": "tsx scripts/agent-shopper.ts",
+    "agent:guardian": "tsx scripts/agent-guardian.ts",
+    "demo": "tsx scripts/demo.ts",
+    "check-demo": "tsx scripts/check-demo.ts",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@safe-global/protocol-kit": "^8.0.13",
+    "dotenv": "^17.2.3",
+    "hono": "^4.10.0",
+    "viem": "^2.58.14",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
