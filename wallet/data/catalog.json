@@ -1,14 +1,14 @@
 [
-  { "id": "sw-buds", "name": "SoundWave Buds wireless earbuds", "priceUsdc": "12", "shop": "SoundWave", "emoji": "🎧" },
-  { "id": "sw-headphones", "name": "SoundWave Studio wireless headphones", "priceUsdc": "18", "shop": "SoundWave", "emoji": "🎧" },
-  { "id": "sw-speaker", "name": "SoundWave Mini bluetooth speaker", "priceUsdc": "9", "shop": "SoundWave", "emoji": "🔊" },
-  { "id": "pt-novel", "name": "PageTurner paperback novel", "priceUsdc": "4", "shop": "PageTurner", "emoji": "📕" },
-  { "id": "pt-cookbook", "name": "PageTurner cookbook, hardcover", "priceUsdc": "7", "shop": "PageTurner", "emoji": "📗" },
-  { "id": "pt-ebook-reader", "name": "PageTurner e-book reader", "priceUsdc": "24", "shop": "PageTurner", "emoji": "📱" },
-  { "id": "bb-beans", "name": "BrewBox coffee beans, 1 kg", "priceUsdc": "6", "shop": "BrewBox", "emoji": "🫘" },
-  { "id": "bb-mug", "name": "BrewBox travel mug", "priceUsdc": "3", "shop": "BrewBox", "emoji": "☕" },
-  { "id": "bb-grinder", "name": "BrewBox hand coffee grinder", "priceUsdc": "14", "shop": "BrewBox", "emoji": "⚙️" },
-  { "id": "pp-game", "name": "PlayPoint video game download", "priceUsdc": "11", "shop": "PlayPoint", "emoji": "👾" },
-  { "id": "pp-controller", "name": "PlayPoint wireless game controller", "priceUsdc": "16", "shop": "PlayPoint", "emoji": "🎮" },
-  { "id": "pp-headset", "name": "PlayPoint gaming headset", "priceUsdc": "13", "shop": "PlayPoint", "emoji": "🎧" }
+  {"id": "sw-buds", "name": "SoundWave Buds wireless earbuds", "priceUsdc": "12", "shop": "SoundWave", "image": "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "sw-headphones", "name": "SoundWave Studio wireless headphones", "priceUsdc": "18", "shop": "SoundWave", "image": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "sw-speaker", "name": "SoundWave Mini bluetooth speaker", "priceUsdc": "9", "shop": "SoundWave", "image": "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "pt-novel", "name": "PageTurner paperback novel", "priceUsdc": "4", "shop": "PageTurner", "image": "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "pt-cookbook", "name": "PageTurner cookbook, hardcover", "priceUsdc": "7", "shop": "PageTurner", "image": "https://images.unsplash.com/photo-1542010589005-d1eacc3918f2?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "pt-ebook-reader", "name": "PageTurner e-book reader", "priceUsdc": "24", "shop": "PageTurner", "image": "https://images.unsplash.com/photo-1555631545-9dc21031669b?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "bb-beans", "name": "BrewBox coffee beans, 1 kg", "priceUsdc": "6", "shop": "BrewBox", "image": "https://images.unsplash.com/photo-1512372388054-a322888e67a6?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "bb-mug", "name": "BrewBox travel mug", "priceUsdc": "3", "shop": "BrewBox", "image": "https://images.unsplash.com/photo-1759332232047-128fb9f1e7f7?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "bb-grinder", "name": "BrewBox hand coffee grinder", "priceUsdc": "14", "shop": "BrewBox", "image": "https://images.unsplash.com/photo-1573066588560-174aba0712c6?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "pp-game", "name": "PlayPoint video game download", "priceUsdc": "11", "shop": "PlayPoint", "image": "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "pp-controller", "name": "PlayPoint wireless game controller", "priceUsdc": "16", "shop": "PlayPoint", "image": "https://images.unsplash.com/photo-1768166210760-9c9a4299c436?auto=format&fit=crop&w=800&h=800&q=70"},
+  {"id": "pp-headset", "name": "PlayPoint gaming headset", "priceUsdc": "13", "shop": "PlayPoint", "image": "https://images.unsplash.com/photo-1610041321327-b794c052db27?auto=format&fit=crop&w=800&h=800&q=70"}
 ]

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guardian Wallet</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="panel.css">
 </head>
 <body>
@@ -15,17 +15,17 @@
         <polygon points="50,6 88.1,28 88.1,72 50,94 11.9,72 11.9,28" fill="none" stroke="#4CB782" stroke-width="8"/>
         <path d="M76.85,34.5 L50,19 L23.15,34.5 L23.15,65.5 L50,81 L76.85,65.5 L76.85,50 L50,50" fill="none" stroke="#FFFFFF" stroke-width="8"/>
       </svg>
-      <span class="wordmark"><b>Guardian</b>Wallet</span>
+      <span class="wordmark">Guardian Wallet</span>
     </div>
     <span class="net" id="net"><span class="dot"></span>Avalanche Fuji</span>
   </header>
 
   <section class="balance">
-    <p class="label">Shared wallet balance</p>
+    <p class="label">Balance</p>
     <p class="amount"><span id="balance">--</span> <span class="unit">USDC</span></p>
     <div class="addr-row">
       <button class="addr" id="addr" title="Copy wallet address">0x...</button>
-      <span class="owners" id="owners">You + Guardian, 2 of 2</span>
+      <span class="owners" id="owners">You + Guardian sign</span>
     </div>
   </section>
 
@@ -54,7 +54,7 @@
           <div class="budget"><input id="budget" type="number" min="1" max="100" step="1" value="20"><span>USDC</span></div>
         </div>
         <button class="primary" id="go" type="submit">Find it</button>
-        <p class="hint">The shopping agent finds the item and buys a gift card for it. The Guardian checks the payment. Nothing is paid without you.</p>
+        <p class="hint">An agent finds the item and buys a gift card for it. Nothing is paid until the Guardian and you both sign.</p>
       </form>
 
       <div id="flow"></div>
