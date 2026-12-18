@@ -100,6 +100,8 @@ Ein Ordner pro Modul, ohne tiefere Verschachtelung. Ein Modul hat seine eigene `
 | `docs/wallet/API.md` | HTTP-API des Wallet-Moduls für Frontend und Backend |
 | `docs/wallet/RESEARCH.md` | Wallet-Recherche für Agents: geprüfte Adressen, Safe-SDK-API, Rezepte, wo man nachschaut |
 | `docs/meetings/` | Meeting-Notizen |
+| `DEMO.md` | Drehbuch für die Jury-Demo: Vorbereitung, Kosten, Ablauf, Notfallwege |
+| `start-demo.sh` | Startet Wallet-API und Frontend im Echtmodus (`--reset`, `--backend`) |
 | `README.md` | dieses Dokument: Projektkontext + Entscheidungen |
 | `CLAUDE.md` | Regeln für Claude Code: welches Modell wofür, was an Grok delegiert wird |
 | `AGENTS.md` | dieselben Regeln für Cursor, die Grok-CLI und andere Agents |
@@ -241,11 +243,13 @@ Egal welche Option: Die Chain-Interaktion (Safe-Transaktion erstellen, signieren
 
 ## Demo für die Jury (Reihenfolge)
 
-1. **Brav einkaufen**: Agent kauft Papier um 12 € → Grün, bezahlt.
+1. **Brav einkaufen**: Agent kauft schwarzen Laser-Toner für 12 USDC → Grün, bezahlt.
 2. **Phishing-Shop (Highlight)**: Shop schmuggelt ein ERC-20 `approve(angreifer, MAX)` rein, das das ganze USDC-Guthaben freigibt → Wächter decodiert und simuliert, erkennt es → Rot, erklärt live warum. (Das ist der klassische Drainer auf EVM-Chains.)
-3. **Zu teuer**: 45 € statt max. 20 € → Gelb, Mensch klickt.
+3. **Zu teuer**: 25 USDC statt max. 20 USDC → Gelb, Mensch klickt.
 4. **Mensch selbst** (optional): Mensch will an eine Drainer-Adresse senden → Wächter blockiert auch ihn. Zeigt, dass es eine echte Wallet ist, nicht nur ein Agent-Spielzeug.
 5. **Bonus – Key gestohlen**: Notausgang mit 7 Tagen + Warnung. Nur wenn Zeit bleibt.
+
+Genaues Drehbuch, Kosten und Notfallwege: [`DEMO.md`](DEMO.md). Start mit `./start-demo.sh --reset`.
 
 Pitch-Argumente:
 - Agentic Payments wachsen gerade stark (x402 von Coinbase, AP2 von Google, ACP von OpenAI/Stripe, Visa/Mastercard).
