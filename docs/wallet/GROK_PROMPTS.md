@@ -9,7 +9,7 @@ After each prompt, run that prompt's test (see `TESTING` at the bottom). Only as
 ## Prompt 1: package, config, deploy and balances
 
 ```text
-Read AGENTS.md, docs/wallet/RESEARCH.md and scratch-check/wallet-proof.mjs first. wallet-proof.mjs is proven working code: copy its patterns, do not invent other Safe APIs.
+Read AGENTS.md, docs/wallet/RESEARCH.md and tools/scratch-check/wallet-proof.mjs first. wallet-proof.mjs is proven working code: copy its patterns, do not invent other Safe APIs.
 
 Git: run `git switch -c wallet/deploy-safe wallet/research`. Commit at the end. Do NOT push.
 Security: never open, cat or print .env or any private key. Only run scripts that load it.
@@ -26,7 +26,7 @@ Keep it minimal. Run `npm run balances` (it must work without gas) and commit.
 ## Prompt 2: proposals, signatures, execute
 
 ```text
-Read docs/wallet/RESEARCH.md (sections 1, 2b and 4) and scratch-check/wallet-proof.mjs. Reuse wallet/src/config.ts.
+Read docs/wallet/RESEARCH.md (sections 1, 2b and 4) and tools/scratch-check/wallet-proof.mjs. Reuse wallet/src/config.ts.
 
 Git: run `git switch -c wallet/core wallet/deploy-safe`. Commit at the end. Do NOT push. Never open or print .env or keys.
 
@@ -45,7 +45,7 @@ Run `npm test` and commit.
 ## Prompt 3: Guardian checks (decode, simulate, recipient)
 
 ```text
-Read docs/wallet/RESEARCH.md sections 4.5, 4.6 and 5 and scratch-check/wallet-proof.mjs. Reuse wallet/src/config.ts and store.ts.
+Read docs/wallet/RESEARCH.md sections 4.5, 4.6 and 5 and tools/scratch-check/wallet-proof.mjs. Reuse wallet/src/config.ts and store.ts.
 
 Git: run `git switch -c wallet/guardian-checks wallet/core`. Commit at the end. Do NOT push. Never open or print .env or keys.
 

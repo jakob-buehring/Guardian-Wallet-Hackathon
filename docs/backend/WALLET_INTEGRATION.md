@@ -34,7 +34,7 @@ Put the base URL in `application.yaml`, for example `guardian.wallet.base-url: $
 
 ## Status: implemented
 
-Branch `backend/wallet-proxy` has all of this in `back/src/main/java/at/hackathon/guardian/wallet/WalletProxyController.java` (plain controller that passes the wallet's JSON and status code through, plus `WalletProperties`). Tested live: register, propose, Guardian review (green), human sign, execute on Fuji, all through `localhost:8081`. The proposer is forced to `human` on `POST /api/wallet/proposals`. If the wallet API is down, Spring answers 502 with a clear message.
+The backend has all of this in `backend/src/main/java/at/hackathon/guardian/wallet/WalletProxyController.java` (plain controller that passes the wallet's JSON and status code through, plus `WalletProperties`). Tested live: register, propose, Guardian review (green), human sign, execute on Fuji, all through `localhost:8081`. The proposer is forced to `human` on `POST /api/wallet/proposals`. If the wallet API is down, Spring answers 502 with a clear message.
 
 ## Endpoints Spring should expose
 
@@ -105,7 +105,7 @@ Show them as a timeline per agent. Events live in memory and are gone when the w
 No Docker or MSSQL needed: the `h2` profile keeps users in memory (gone after a restart). Needs a JDK 21 or 25.
 
 ```powershell
-cd back
+cd backend
 $env:ADMIN_PASSWORD='Admin-Local-1'
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2" "-Djava.version=21"
 ```

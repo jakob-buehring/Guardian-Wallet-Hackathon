@@ -1,4 +1,4 @@
-// Fuji readiness check: chain, Safe contracts, USDC, balances. Run from repo root: node scratch-check/check.mjs
+// Fuji readiness check: chain, Safe contracts, USDC, balances. Run from repo root: node tools/scratch-check/check.mjs
 import "dotenv/config";
 import { createPublicClient, http, formatEther, formatUnits, erc20Abi } from "viem";
 import { avalancheFuji } from "viem/chains";

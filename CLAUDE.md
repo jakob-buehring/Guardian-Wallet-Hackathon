@@ -6,7 +6,7 @@ Wallet work (Safe, signing, keys, decoding, simulation): read `docs/wallet/RESEA
 
 # Git workflow (team rule)
 
-- Never commit to `main`. One new branch per task, named `<area>/<topic>` (`wallet/safe-setup`, `guardian/decode`, `app/live-view`, `shopper/fake-shop`), created from the latest `origin/main`: `git fetch origin; git switch -c <area>/<topic> origin/main`.
+- Never commit to `main`. One new branch per task, named `<module>/<topic>` with the folder name as prefix: `backend/`, `wallet/`, `frontend/`, `extension/`, `docs/`, `chore/` (e.g. `wallet/safe-setup`, `frontend/live-view`). Create it from the latest `origin/main`: `git fetch origin; git switch -c <module>/<topic> origin/main`.
 - Small commits. Never merge, rebase or force-push shared branches. The devops teammate merges all branches and resolves conflicts.
 - **Push only when the user says so.** You may suggest a push in one line when it helps (a teammate needs the code, or before a handover); push only after a yes.
 - The repo uses SHA-256 object IDs. If a fresh `git init` cannot fetch it, clone it instead.
