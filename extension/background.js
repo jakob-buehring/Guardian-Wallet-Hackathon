@@ -20,5 +20,12 @@ async function updateBadge() {
 chrome.runtime.onInstalled.addListener(() => chrome.alarms.create("badge", { periodInMinutes: 0.5 }));
 chrome.runtime.onStartup.addListener(() => chrome.alarms.create("badge", { periodInMinutes: 0.5 }));
 chrome.alarms.onAlarm.addListener((a) => a.name === "badge" && updateBadge());
-chrome.runtime.onMessage.addListener((msg) => msg === "badge" && updateBadge());
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg === "badge") return void updateBadge();
+  // "Buy with Guardian" on a shop page: open the panel on that tab (the click is the user gesture) and hand over the product.
+  if (msg && msg.type === "buy" && sender.tab) {
+    chrome.sidePanel.open({ tabId: sender.tab.id }).catch(() => {});
+    chrome.storage.session.set({ pendingBuy: { ...msg.product, tabId: sender.tab.id, at: Date.now() } });
+  }
+});
 updateBadge();

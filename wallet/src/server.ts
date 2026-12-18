@@ -30,6 +30,19 @@ app.get("/", (c) => c.html(readFileSync(dashboardFile, "utf8")));
 registerShop(app);
 registerGiftcards(app);
 
+// On-chain proof for the app: block, gas paid in AVAX and who sent it.
+app.get("/tx/:hash", async (c) => {
+  try {
+    const hash = c.req.param("hash");
+    if (!/^0x[0-9a-fA-F]{64}$/.test(hash)) throw new Error("Bad tx hash");
+    const r = await publicClient.getTransactionReceipt({ hash: hash as `0x${string}` });
+    const fee = r.gasUsed * r.effectiveGasPrice;
+    return c.json({ status: r.status, blockNumber: r.blockNumber.toString(), gasUsed: r.gasUsed.toString(), feeAvax: formatUnits(fee, 18), from: r.from, to: r.to, chainId: 43113 });
+  } catch (err) {
+    return fail(c, err);
+  }
+});
+
 app.get("/events", (c) => {
   const since = c.req.query("since");
   return c.json(listEvents(since === undefined ? undefined : Number(since)));

@@ -1,12 +1,44 @@
 {
   "manifest_version": 3,
   "name": "Guardian Wallet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tell it what you want. A shopping agent buys it with a gift card, a Guardian agent checks every payment, you approve. Avalanche Fuji testnet.",
-  "icons": { "128": "icons/icon-192.png", "512": "icons/icon-512.png" },
-  "action": { "default_title": "Guardian Wallet", "default_icon": { "128": "icons/icon-192.png" } },
-  "side_panel": { "default_path": "panel.html" },
-  "background": { "service_worker": "background.js" },
-  "permissions": ["sidePanel", "alarms"],
-  "host_permissions": ["http://127.0.0.1:3001/*", "http://localhost:3001/*"]
+  "icons": {
+    "128": "icons/icon-192.png",
+    "512": "icons/icon-512.png"
+  },
+  "action": {
+    "default_title": "Guardian Wallet",
+    "default_icon": {
+      "128": "icons/icon-192.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "sidePanel",
+    "alarms",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:3001/*",
+    "http://localhost:3001/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }

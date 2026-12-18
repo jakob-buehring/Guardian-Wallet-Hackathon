@@ -215,3 +215,7 @@ Most shops do not take crypto, so the Shopper buys a gift card of the shop's bra
 | `GET /giftcards/orders`, `GET /giftcards/orders/:id` | Orders: `awaiting_approval`, `delivered` (with `code`, `remainingUsdc`) or `cancelled`. The code exists only after the payment executed |
 
 `POST /agents/shopper { task, mode: "giftcard" }` starts the Shopper with the gift card tools. `POST /proposals/:id/execute` returns `{ txUrl, order }` for gift card payments. `POST /proposals/:id/guardian-ask { question }` stores the Guardian agent's yellow verdict on the proposal; `guardian-reject` now stores the red verdict too.
+
+`POST /catalog/products { name, priceUsdc, shop, url }` adds a product from a real shop page (validated: name up to 120 chars, price above 0 and at most 25 USDC, shop a hostname; kept in memory). GiftHub sells cards for any shop (`"brands": ["*"]`). `GET /tx/:hash` returns `{ status, blockNumber, gasUsed, feeAvax, from, to }` for the on-chain proof card.
+
+Agent robustness: the API warms up Grok's background service at start (`NO_GROK_WARMUP=1` to skip), retries a run once when the service was not ready, and in gift card mode falls back to a rule-based shopper when Grok fails. Gift card mode gives the agent only `search_products`, `quote_giftcard`, `buy_giftcard`, `get_proposal`, at most 8 turns, and it stops at once when nothing fits the budget.

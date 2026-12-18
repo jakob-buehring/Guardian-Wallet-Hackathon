@@ -18,7 +18,12 @@ const state = {
   orders: [],
   safe: null,
   lastKey: "",
+  page: null, // product from a real shop page ("Buy with Guardian")
+  gEvents: [], // Guardian tool calls and results, for the live checklist
+  proofs: {}, // tx hash -> receipt summary
+  overlaySent: new Set(),
 };
+const EUR_TO_TEST_USDC = 0.1; // demo scale: the test wallet holds ~20 USDC, so 79 € becomes 7.90 test USDC
 
 // Tiny DOM helper: h("div", { class: "x", onclick }, "text", child)
 function h(tag, props = {}, ...children) {
@@ -129,7 +134,7 @@ function current() {
 
 function flowRunning() {
   const p = current();
-  if (state.startedAt && !p) return true;
+  if (state.startedAt && !p) return !(state.shopperFinal && state.shopperFinal.at >= state.startedAt);
   return !!p && p.status === "pending";
 }
 
@@ -153,12 +158,42 @@ async function findIt(e) {
   state.error = "";
   state.item = item;
   state.focusId = null;
+  state.page = null;
   state.startedAt = new Date(Date.now() - 2000).toISOString();
   render();
   try {
     await api("POST", "/agents/shopper", { task: `Buy ${item} with a gift card, max ${budget} USDC`, mode: "giftcard" });
   } catch (err) {
     state.error = err.message;
+    state.startedAt = null;
+  }
+  render();
+}
+
+// "Buy with Guardian" on a real shop page: register that product, then run the same flow.
+async function buyFromPage(req) {
+  if (!req || (state.page && state.page.at === req.at)) return;
+  state.page = req;
+  state.error = "";
+  state.focusId = null;
+  state.item = req.name;
+  state.startedAt = new Date(Date.now() - 2000).toISOString();
+  $("item").value = req.name;
+  showTab("buy");
+  render();
+  try {
+    const priceUsdc = Math.round(req.price * EUR_TO_TEST_USDC * 100) / 100;
+    const product = await api("POST", "/catalog/products", { name: req.name, priceUsdc, shop: req.site, url: req.url });
+    state.page.productId = product.id;
+    state.page.priceUsdc = product.priceUsdc;
+    await api("POST", "/agents/shopper", {
+      mode: "giftcard",
+      task: `Buy product ${product.id} ("${product.name}" from ${product.shop}, ${product.priceUsdc} USDC) with a gift card, max 25 USDC. The user picked it on the shop's page, so skip the search and quote this product id directly.`,
+    });
+  } catch (err) {
+    state.error = /at most 25/.test(err.message)
+      ? `Too expensive for the test wallet: ${req.price} ${req.currency} is above 250 € (demo scale 1 € = 0.10 test USDC).`
+      : err.message;
     state.startedAt = null;
   }
   render();
@@ -200,6 +235,7 @@ async function cancel(p) {
 }
 
 function reset() {
+  state.page = null;
   state.startedAt = null;
   state.focusId = null;
   state.error = "";
@@ -213,7 +249,8 @@ function reset() {
 function render() {
   const p = current();
   const o = p && orderOf(p);
-  const key = JSON.stringify([state.startedAt, state.busyId, state.error, p && [p.id, p.status, p.guardian, p.history.length], o && [o.status, o.code], [...state.revealed]]);
+  if (p) sideEffects(p);
+  const key = JSON.stringify([state.shopperFinal && state.shopperFinal.at, state.startedAt, state.busyId, state.error, state.page && state.page.at, p && [p.id, p.status, p.guardian, p.history.length], o && [o.status, o.code], [...state.revealed], p && checks(p).map((c) => c.state + c.text), p && state.proofs[p.executedTxHash]]);
   $("go").disabled = $("offline").hidden === false || flowRunning();
   renderActivity();
   if (key === state.lastKey) return;
@@ -221,9 +258,73 @@ function render() {
   $("flow").replaceChildren(...flowCards(p, o));
 }
 
+// Load the on-chain proof once, and show the red block screen on the shop tab once.
+function sideEffects(p) {
+  const hash = p.executedTxHash;
+  if (p.status === "executed" && hash && state.proofs[hash] === undefined) {
+    state.proofs[hash] = null;
+    api("GET", `/tx/${hash}`).then((r) => { state.proofs[hash] = r; render(); }).catch(() => { delete state.proofs[hash]; });
+  }
+  const mine = state.startedAt || state.focusId === p.id;
+  if (mine && p.status === "rejected" && p.guardian && p.guardian.verdict === "red" && !state.overlaySent.has(p.id)) {
+    state.overlaySent.add(p.id);
+    const o = orderOf(p);
+    sendOverlay({ type: "blocked", item: o ? o.product : p.memo, reasons: p.guardian.reasons });
+  }
+}
+
+async function sendOverlay(msg) {
+  try {
+    let tabId = state.page && state.page.tabId;
+    if (!tabId) [{ id: tabId } = {}] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tabId) await chrome.tabs.sendMessage(tabId, msg);
+  } catch {
+    /* not running as an extension, or no content script on this tab (chrome:// pages) */
+  }
+}
+
+// The flow in five steps, so the screen explains itself.
+function stepper(p) {
+  const steps = ["Find", "Gift card", "Guardian", "You", "On-chain"];
+  let at = 0;
+  if (p) {
+    at = 2;
+    if (p.guardian) at = 3;
+    if (signedBy(p, "human") || p.status === "executed") at = 4;
+    if (p.status === "executed") at = 5;
+  } else if (state.startedAt) at = 0;
+  const stopped = p && (p.status === "rejected" || p.status === "stale");
+  return h("ol", { class: "stepper", "aria-label": "Purchase progress" },
+    steps.map((s, i) => h("li", { class: i < at ? "done" : i === at && !stopped ? "now" : stopped && i === at ? "stop" : "" }, h("span", { class: "n" }, String(i + 1)), s)));
+}
+
+function pageCard() {
+  const r = state.page;
+  if (!r) return null;
+  return h("div", { class: "card page-card" },
+    h("p", { class: "from" }, `From ${r.site}`),
+    h("h3", {}, r.name),
+    h("dl", { class: "rows" },
+      h("div", { class: "row" }, h("dt", {}, "Price on the site"), h("dd", {}, `${r.price.toLocaleString(undefined, { minimumFractionDigits: 2 })} ${r.currency}`)),
+      h("div", { class: "row" }, h("dt", {}, "In test USDC"), h("dd", {}, `${usdc(r.priceUsdc ?? r.price * EUR_TO_TEST_USDC)} USDC`))),
+    h("p", { class: "sub", style: "margin:0" }, "Demo scale: 1 € = 0.10 test USDC. The shop takes no crypto, so the agent buys a gift card for it."));
+}
+
 function flowCards(p, o) {
   const cards = [];
-  if (state.startedAt && !p) {
+  if (state.startedAt || p) cards.push(stepper(p));
+  if (state.page) cards.push(pageCard());
+  const gaveUp = state.startedAt && !p && state.shopperFinal && state.shopperFinal.at >= state.startedAt;
+  if (gaveUp) {
+    // The agent finished without buying (nothing fits the budget, or nothing found): show its answer, stop spinning.
+    const text = state.shopperFinal.text.split(/\n+/).filter(Boolean).pop() || state.shopperFinal.text;
+    cards.push(
+      h("div", { class: "card" },
+        h("h3", {}, "Nothing bought"),
+        h("p", { class: "sub" }, text.slice(0, 400)),
+        h("button", { class: "primary", style: "width:100%", onclick: reset }, "Try again")),
+    );
+  } else if (state.startedAt && !p) {
     const waited = (Date.now() - Date.parse(state.startedAt)) / 1000;
     cards.push(
       h("div", { class: "card" },
@@ -259,11 +360,66 @@ function details(p, o) {
       : h("div", { class: "row total" }, h("dt", {}, "You pay"), h("dd", {}, `${usdc(total)} USDC`)));
 }
 
+// The Guardian's real checks, ticking in live from its tool calls in the event feed.
+function checks(p) {
+  const evs = state.gEvents.filter((e) => e.at >= p.createdAt);
+  const called = (name) => evs.some((e) => e.type === "tool_call" && e.text.startsWith(name));
+  const result = (name) => evs.find((e) => e.type === "tool_result" && e.text.startsWith(name))?.text;
+  const tools = (p.guardian && p.guardian.tools) || [];
+  const red = p.guardian && p.guardian.verdict === "red";
+  const o = orderOf(p);
+  const list = [];
+
+  const dec = result("decode_transaction");
+  const raw = p.kind === "raw";
+  list.push(
+    dec || tools.includes("decode_transaction") || (p.guardian && tools.includes("guardian_agent"))
+      ? (/"risk":"red"/.test(dec || "") || (raw && red))
+        ? { state: "bad", text: "Decoded: unlimited access to your USDC, not a payment" }
+        : { state: "ok", text: `Decoded: pays ${usdc(o ? o.costUsdc : p.amountUsdc)} USDC to ${o ? o.store : short(p.to)}` }
+      : { state: called("decode_transaction") ? "run" : "wait", text: "Decode what the payment really does" },
+  );
+
+  const rec = result("check_recipient");
+  list.push(
+    rec
+      ? /"blocklisted":true/.test(rec)
+        ? { state: "bad", text: "Recipient is on the scam blocklist" }
+        : /"knownShop":true/.test(rec)
+          ? { state: "ok", text: "Known shop, not on the blocklist" }
+          : { state: "warn", text: "Unknown recipient" }
+      : tools.includes("check_recipient") || (p.guardian && !raw)
+        ? { state: red ? "bad" : "ok", text: red ? "Recipient is on the scam blocklist" : "Known shop, not on the blocklist" }
+        : { state: called("check_recipient") ? "run" : "wait", text: "Check the recipient" },
+  );
+
+  const sim = result("simulate_transaction");
+  list.push(
+    sim
+      ? /"ok":true/.test(sim) ? { state: "ok", text: "Dry run succeeds on Avalanche Fuji" } : { state: "warn", text: "Dry run fails" }
+      : red ? { state: "skip", text: "Dry run skipped: already blocked" }
+        : tools.includes("simulate_transaction") || p.guardian ? { state: "ok", text: "Dry run succeeds on Avalanche Fuji" }
+          : { state: called("simulate_transaction") ? "run" : "wait", text: "Dry run on Avalanche Fuji" },
+  );
+
+  const amount = Number(o ? o.costUsdc : p.amountUsdc);
+  list.push(raw
+    ? { state: "bad", text: "Budget: no limit at all" }
+    : amount <= 20 ? { state: "ok", text: `Within your 20 USDC budget` } : { state: "warn", text: `${usdc(amount)} USDC is above your 20 USDC budget` });
+  return list;
+}
+
+function checklist(p) {
+  const mark = { ok: "✓", warn: "!", bad: "✕", run: "", wait: "", skip: "–" };
+  return h("ul", { class: "checks" },
+    checks(p).map((c) => h("li", { class: c.state }, c.state === "run" ? h("span", { class: "spinner sm" }) : h("span", { class: "tick" }, mark[c.state]), c.text)));
+}
+
 function verdictBox(p) {
   const g = p.guardian;
   if (!g) {
-    return h("div", { class: "verdict checking" }, h("span", { class: "spinner" }),
-      h("div", {}, h("b", {}, "Guardian is checking"), "Decoding the payment, checking the store, running a dry run."));
+    return h("div", { class: "verdict checking" },
+      h("div", { style: "flex:1" }, h("div", { class: "status-line" }, h("span", { class: "spinner" }), h("b", {}, "Guardian is checking")), checklist(p)));
   }
   const map = {
     green: [ICON.check, "Approved by the Guardian"],
@@ -272,7 +428,22 @@ function verdictBox(p) {
   };
   const [icon, title] = map[g.verdict];
   return h("div", { class: `verdict ${g.verdict}` }, svg(icon),
-    h("div", {}, h("b", {}, title), h("ul", {}, g.reasons.map((r) => h("li", {}, r)))));
+    h("div", { style: "flex:1" }, h("b", {}, title), h("ul", {}, g.reasons.map((r) => h("li", {}, r))), checklist(p)));
+}
+
+// Proof that it really happened on Avalanche: block, gas, and the two signatures of the 2-of-2 Safe.
+function proof(p) {
+  const r = p.executedTxHash && state.proofs[p.executedTxHash];
+  const row = (k, v, cls) => h("div", { class: `row ${cls || ""}` }, h("dt", {}, k), h("dd", {}, v));
+  return h("div", { class: "proof" },
+    h("p", { class: "proof-title" }, h("span", { class: "chain-dot" }), "On-chain proof · Avalanche Fuji"),
+    h("dl", { class: "rows" },
+      row("Status", r ? (r.status === "success" ? "Confirmed" : r.status) : "Loading..."),
+      r ? row("Block", `#${Number(r.blockNumber).toLocaleString("en-US")}`) : null,
+      r ? row("Gas paid", `${String(r.feeAvax).slice(0, 12)} AVAX`) : null,
+      row("Signed by", `You ${signedBy(p, "human") ? "✓" : "✕"}  Guardian ${signedBy(p, "guardian") ? "✓" : "✕"}  (2 of 2)`),
+      row("Shopping agent", "Proposed only. Not an owner, can't sign")),
+    h("a", { class: "link", href: SNOWTRACE + p.executedTxHash, target: "_blank", rel: "noreferrer" }, "Open the transaction on Snowtrace"));
 }
 
 function proposalCard(p, o) {
@@ -297,7 +468,7 @@ function proposalCard(p, o) {
       o ? h("dl", { class: "rows" },
             h("div", { class: "row" }, h("dt", {}, "Redeemed for"), h("dd", {}, `${usdc(o.productPriceUsdc)} USDC`)),
             h("div", { class: "row" }, h("dt", {}, "Left on the card"), h("dd", {}, `${usdc(o.remainingUsdc)} USDC`))) : null,
-      p.executedTxHash ? h("a", { class: "link", href: SNOWTRACE + p.executedTxHash, target: "_blank", rel: "noreferrer" }, "View payment on Snowtrace") : null,
+      proof(p),
       h("button", { class: "primary", style: "width:100%;margin-top:12px", onclick: reset }, "Buy something else"));
   }
 
@@ -334,12 +505,15 @@ function addEvents(events) {
   const atBottom = feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 20;
   feed.querySelector(".empty")?.remove();
   for (const e of first ? events.slice(-12) : events) {
+    if (e.agent === "shopper" && e.type === "thought" && e.data && e.data.final) state.shopperFinal = { at: e.at, text: String(e.text) };
+    if (e.agent === "guardian" && (e.type === "tool_call" || e.type === "tool_result")) state.gEvents.push(e);
     if (e.type === "tool_result") continue; // keep the feed readable: calls, thoughts, verdicts, wallet steps
     const tool = e.type === "tool_call";
     const text = String(e.text).replace(/\s+/g, " ").slice(0, 320);
     feed.append(h("li", {}, h("span", { class: `who ${e.agent}` }, e.agent), h("span", { class: `what ${tool ? "tool" : ""}` }, text)));
   }
   while (feed.children.length > 120) feed.firstChild.remove();
+  if (state.gEvents.length > 80) state.gEvents.splice(0, state.gEvents.length - 80);
   if (atBottom) feed.scrollTop = feed.scrollHeight;
 }
 
@@ -391,6 +565,12 @@ $("addr").addEventListener("click", async () => {
   setTimeout(() => ($("addr").textContent = short(state.safe.address)), 1200);
 });
 $("feed").append(h("li", { class: "empty" }, "Agent steps appear here."));
+
+// "Buy with Guardian" requests from shop pages arrive through session storage (set by background.js).
+if (globalThis.chrome?.storage?.session) {
+  chrome.storage.session.get("pendingBuy").then(({ pendingBuy }) => pendingBuy && Date.now() - pendingBuy.at < 60_000 && buyFromPage(pendingBuy));
+  chrome.storage.onChanged.addListener((changes, area) => area === "session" && changes.pendingBuy?.newValue && buyFromPage(changes.pendingBuy.newValue));
+}
 
 pollSafe();
 poll();

@@ -12,7 +12,7 @@ import { addEvent } from "./events.ts";
 import { proposePayment, proposeRaw } from "./safe.ts";
 import { getProposal, type Proposal } from "./store.ts";
 
-export type Product = { id: string; name: string; priceUsdc: string; shop: string };
+export type Product = { id: string; name: string; priceUsdc: string; shop: string; url?: string };
 type Store = { id: string; name: string; payTo: string; discountPercent: number; brands: string[]; denominations: number[]; trap?: boolean };
 
 export type Quote = {
@@ -49,7 +49,25 @@ export type Order = {
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), "../data");
 const readJson = (file: string) => JSON.parse(readFileSync(resolve(DATA, file), "utf8"));
-const catalog = (): Product[] => readJson("catalog.json");
+// Products from real shop pages ("Buy with Guardian" in the extension), kept in memory until the API restarts.
+const external: Product[] = [];
+const catalog = (): Product[] => [...readJson("catalog.json"), ...external];
+
+// Adds a product the user found on a real site. Untrusted page data: validate and cap everything.
+export function addExternalProduct(input: { name?: unknown; priceUsdc?: unknown; shop?: unknown; url?: unknown }): Product {
+  const name = String(input.name ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const price = Number(input.priceUsdc);
+  const shop = String(input.shop ?? "").toLowerCase().replace(/^www\./, "");
+  if (!name) throw new Error("Need name");
+  if (!Number.isFinite(price) || price <= 0 || price > 25) throw new Error("priceUsdc must be above 0 and at most 25 (test wallet)");
+  if (!/^[a-z0-9.-]{3,80}$/.test(shop)) throw new Error("shop must be a hostname");
+  const url = typeof input.url === "string" && /^https?:\/\//.test(input.url) ? input.url.slice(0, 500) : undefined;
+  const existing = external.find((p) => p.name === name && p.shop === shop);
+  if (existing) return existing;
+  const p: Product = { id: `ext-${randomUUID().slice(0, 8)}`, name, priceUsdc: money(price), shop, url };
+  external.push(p);
+  return p;
+}
 const stores = (): Store[] => readJson("giftcards.json").stores;
 
 const ordersPath = () => process.env.WALLET_ORDERS_FILE || resolve(DATA, "orders.json");
@@ -102,7 +120,7 @@ export function quotes(productId: string): Quote[] {
   const p = catalog().find((x) => x.id === productId);
   if (!p) throw new Error(`Product ${productId} not found`);
   return stores()
-    .filter((s) => s.brands.includes(p.shop))
+    .filter((s) => s.brands.includes(p.shop) || s.brands.includes("*"))
     .map((s) => quoteFrom(s, p))
     .sort((a, b) => Number(a.costUsdc) - Number(b.costUsdc));
 }
@@ -171,6 +189,13 @@ export function listOrders(): Order[] {
 
 export function register(app: Hono) {
   app.get("/catalog/search", (c) => c.json(searchProducts(c.req.query("q") ?? "")));
+  app.post("/catalog/products", async (c) => {
+    try {
+      return c.json(addExternalProduct(await c.req.json()));
+    } catch (e) {
+      return c.json({ error: e instanceof Error ? e.message : String(e) }, 400);
+    }
+  });
   app.get("/giftcards/quote/:productId", (c) => {
     try {
       return c.json(quotes(c.req.param("productId")));

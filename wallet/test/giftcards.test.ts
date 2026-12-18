@@ -65,3 +65,21 @@ test("code only after the payment executed", () => {
   assert.equal(order.remainingUsdc, "2");
   assert.equal(onExecuted(executed), undefined, "a code is issued only once");
 });
+
+test("a product from a real page gets a GiftHub card for that site", async () => {
+  const { addExternalProduct } = await import("../src/giftcards.ts");
+  const p = addExternalProduct({ name: "  Noise  cancelling\nheadphones ", priceUsdc: "7.9", shop: "www.example-shop.com", url: "https://example-shop.com/p/1" });
+  assert.equal(p.name, "Noise cancelling headphones");
+  assert.equal(p.shop, "example-shop.com");
+  const [q] = quotes(p.id);
+  assert.equal(q.store, "GiftHub");
+  assert.equal(q.cardValueUsdc, "10");
+  assert.ok(searchProducts("noise cancelling").some((x) => x.id === p.id));
+});
+
+test("page data is validated", async () => {
+  const { addExternalProduct } = await import("../src/giftcards.ts");
+  assert.throws(() => addExternalProduct({ name: "TV", priceUsdc: "999", shop: "example.com" }), /at most 25/);
+  assert.throws(() => addExternalProduct({ name: "TV", priceUsdc: "5", shop: "<script>" }), /hostname/);
+  assert.throws(() => addExternalProduct({ name: "", priceUsdc: "5", shop: "example.com" }), /Need name/);
+});

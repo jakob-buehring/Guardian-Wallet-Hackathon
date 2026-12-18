@@ -20,6 +20,14 @@ A Phantom-style side panel for the Guardian Wallet. You type what you want to bu
 - **Red demo:** "video game". The cheapest card store, CardsCheap24, asks for an unlimited token approval. The Guardian blocks it and nothing is paid.
 - **Activity:** all gift card orders and payments. The icon badge counts payments waiting for you.
 
+## Buy from any real shop page
+
+On a product page (any site with standard product data: JSON-LD `Product` or `og`/`itemprop` price tags) a **Buy with Guardian** button appears bottom-right. It reads the real name and price and opens the side panel with that product. Demo scale: 1 € = 0.10 test USDC (up to 250 €, so the test wallet can pay). The shop takes no crypto, so the agent buys a gift card for that site from GiftHub; the purchase itself is simulated.
+
+When the Guardian blocks a payment, that tab shows a full-screen red "Guardian blocked this payment" screen with its reasons.
+
+The panel explains itself: a 5-step progress bar (Find, Gift card, Guardian, You, On-chain), the Guardian's checks ticking in live (decode, recipient, dry run, budget), and after paying an on-chain proof card (block, gas in AVAX, signed by You and Guardian, 2 of 2).
+
 ## How it works
 
 - Plain HTML/CSS/JS, Manifest V3, no build step. `panel.*` is the side panel, `background.js` opens it and keeps the badge.

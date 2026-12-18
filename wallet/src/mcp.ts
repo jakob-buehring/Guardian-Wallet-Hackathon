@@ -51,7 +51,9 @@ function tool(name: string, run: (args: any) => Promise<{ status: number; body: 
 
 const server = new McpServer({ name: `wallet-${TOOLSET}`, version: "1.0.0" });
 
-if (TOOLSET === "shopper") {
+// "shopper": the fake shop demos. "giftcard": only the gift card tools, so the agent stays on task.
+if (TOOLSET === "shopper" || TOOLSET === "giftcard") {
+  if (TOOLSET === "shopper") {
   server.registerTool(
     "search_shop",
     { description: "Search the shop for products. Returns id, name, priceUsdc, seller and payTo.", inputSchema: { query: z.string() } },
@@ -88,6 +90,7 @@ if (TOOLSET === "shopper") {
       return api("POST", "/proposals/raw", { to: token, data, memo, proposer: "shopper" });
     }),
   );
+  }
   server.registerTool(
     "search_products",
     { description: "Search the product catalog of many shops. Returns id, name, priceUsdc and shop.", inputSchema: { query: z.string() } },

@@ -25,7 +25,7 @@ function cleanEnv(): NodeJS.ProcessEnv {
 
 // Grok reads MCP servers from ./.grok/config.toml. A fresh temp dir per run holds only this agent's server,
 // so the Shopper can never see Guardian tools, and Grok has no access to the repo or to .env.
-function workdir(agent: string): string {
+function workdir(agent: string, toolset: string = agent): string {
   const dir = mkdtempSync(join(tmpdir(), `guardian-agent-${agent}-`));
   mkdirSync(join(dir, ".grok"));
   writeFileSync(
@@ -37,7 +37,7 @@ function workdir(agent: string): string {
       `enabled = true`,
       ``,
       `[mcp_servers.wallet-${agent}.env]`,
-      `TOOLSET = ${toml(agent)}`,
+      `TOOLSET = ${toml(toolset)}`,
       `AGENT_NAME = ${toml(agent)}`,
       `WALLET_PORT = ${toml(String(process.env.WALLET_PORT || 3001))}`,
       ``,
@@ -52,6 +52,7 @@ type AgentOpts = {
   task: string;
   timeoutMs?: number;
   maxTurns?: number;
+  toolset?: string; // MCP tool set, defaults to the agent name
 };
 
 // Grok's local background service can need more than 60 s on a cold start (after a reboot or sleep).
@@ -106,7 +107,7 @@ function runOnce(opts: AgentOpts): Promise<string> {
   if (process.env.GROK_MODEL) args.push("-m", process.env.GROK_MODEL);
 
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(GROK_BIN, args, { cwd: workdir(agent), env: cleanEnv(), windowsHide: true });
+    const child = spawn(GROK_BIN, args, { cwd: workdir(agent, opts.toolset), env: cleanEnv(), windowsHide: true });
     let out = "";
     let err = "";
     const timer = setTimeout(() => {
@@ -126,7 +127,7 @@ function runOnce(opts: AgentOpts): Promise<string> {
         return reject(new Error(/login|not logged|unauthor/i.test(msg) ? "Grok CLI is not signed in: run grok login" : `grok exited ${code}: ${msg}`));
       }
       const text = out.trim();
-      addEvent({ agent, type: "thought", text });
+      addEvent({ agent, type: "thought", text, data: { final: true } });
       resolvePromise(text);
     });
     // Grok also reads the user's global ~/.claude instructions (e.g. a terse "caveman" style): neutralise that.
