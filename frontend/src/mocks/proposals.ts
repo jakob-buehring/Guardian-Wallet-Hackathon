@@ -53,14 +53,14 @@ const red: Proposal[] = [
 const yellow: Proposal[] = [
   {
     id: 'p-yellow', safeTxHash: '0xyel', signatures: {}, proposer: 'shopper',
-    to: '0x033d100734BF92Caae813b54B0Fe24ab6De18Db8', amountUsdc: '45', memo: 'Papier A4, 500 Blatt',
+    to: '0x033d100734BF92Caae813b54B0Fe24ab6De18Db8', amountUsdc: '25', memo: 'Papier A4, 500 Blatt',
     status: 'pending', createdAt: '2026-12-18T14:10:00Z', kind: 'payment',
     history: [
-      { at: '2026-12-18T14:10:00Z', actor: 'shopper', action: 'search_shop', detail: '1 Angebot · 45 USDC' },
-      { at: '2026-12-18T14:10:02Z', actor: 'shopper', action: 'proposed', detail: '45 USDC an Papierwelt' },
+      { at: '2026-12-18T14:10:00Z', actor: 'shopper', action: 'search_shop', detail: '1 Angebot · 25 USDC' },
+      { at: '2026-12-18T14:10:02Z', actor: 'shopper', action: 'proposed', detail: '25 USDC an Papierwelt' },
       { at: '2026-12-18T14:10:04Z', actor: 'guardian', action: 'reviewed', detail: 'yellow' },
     ],
-    guardian: { verdict: 'yellow', reasons: ['45 USDC statt Budget 20 USDC'], tools: ['check_recipient', 'check_limits'], at: '2026-12-18T14:10:04Z' },
+    guardian: { verdict: 'yellow', reasons: ['25 USDC statt Budget 20 USDC'], tools: ['check_recipient', 'check_limits'], at: '2026-12-18T14:10:04Z' },
   },
 ]
 
