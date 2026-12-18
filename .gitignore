@@ -1,3 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+keys/
+downloads/
+__pycache__/
+.venv/
+target/
+*.log
+
+# Java (from the original repo template)
 # Compiled class file
 *.class
 

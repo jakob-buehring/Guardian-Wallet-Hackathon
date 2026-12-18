@@ -1,0 +1,15 @@
+{
+  "name": "grok-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server that lets Claude Code delegate bulk coding work to xAI Grok",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.25.0"
+  }
+}
