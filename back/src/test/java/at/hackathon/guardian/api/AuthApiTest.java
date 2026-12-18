@@ -1,6 +1,6 @@
 package at.hackathon.guardian.api;
 
-import at.hackathon.guardian.db.repository.BenutzerRepository;
+import at.hackathon.guardian.db.model.BenutzerRolle;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,7 +25,7 @@ class AuthApiTest {
     MockMvc mvc;
 
     @Autowired
-    BenutzerRepository benutzerRepository;
+    BenutzerRolle.BenutzerRepository benutzerRepository;
 
     private void register(String username, String password, int expectedStatus) throws Exception {
         mvc.perform(post("/api/auth/register")

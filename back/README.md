@@ -22,6 +22,15 @@ Spring Boot 4.0.11 · Java 25 · Maven · MSSQL 2025 (Docker) · API-first mit o
 | Backend | http://localhost:8081 |
 | MSSQL | `jdbc:sqlserver://localhost:1434;databaseName=guardian;encrypt=false`, User `SA`, Passwort `DB_PASSWORD` aus `.env` |
 
+## Datenbank
+| Datei | Inhalt |
+|---|---|
+| `guardian_db_v1.sql` | Schema (Tabellen, Constraints, Indizes). Einmal manuell ausführen, siehe Kopf der Datei |
+| `src/main/resources/db/demo-daten.sql` | Demo-Daten mit festen IDs: Wallet 1, Shops, Produkte für Demo 1–4, Verlauf mit Grün/Gelb/Rot und Agent-Traces |
+
+**Bei jedem Start leert das Backend alle Tabellen und lädt die Demo-Daten neu** (`DemoDatenInitializer`, in einer Transaktion).
+Abschalten mit `DEMO_DATEN=false` in `.env`. Fehlt das Schema, gibt das Backend nur eine Warnung aus und startet trotzdem.
+
 ## API (Spec: `guardian_api_v1.yaml`)
 Anmeldung per HTTP Basic, zustandslos. Passwörter werden als `{bcrypt}`-Hash gespeichert.
 
@@ -44,7 +53,7 @@ Den Admin legt das Backend beim Start an: Username `admin`, Passwort `ADMIN_PASS
 ## Struktur (`at.hackathon.guardian`)
 ```
 SecurityConfig        HTTP Basic, CORS, Rollenregeln, PasswordEncoder
-config/               GuardianProperties (guardian.* in application.yaml)
+config/               GuardianProperties (guardian.* in application.yaml), DemoDatenInitializer
 exception/            GlobalExceptionHandler (ProblemDetail), ConflictException
 security/             BenutzerUserDetailsService, AdminInitializer
 api/mapper/           MapStruct: db.model -> api.model
@@ -69,6 +78,7 @@ Benutzer liegen aktuell nur im Speicher und sind nach einem Neustart weg.
 `ddl-auto: update` legt die Tabelle beim nächsten Start an.
 
 ## Hinweise
+- **Port 8081:** Backend aus IntelliJ und Backend-Container belegen beide Port 8081, es läuft immer nur eins. Vor dem IDE-Start den Container mit `docker compose stop app` anhalten.
 - **Maven-Settings:** `.mvn/maven.config` verwendet `.mvn/settings.xml` und damit nur Maven Central. Firmen-Mirrors aus `~/.m2/settings.xml` greifen nicht.
 - **MSSQL-Absturz auf Hybrid-CPUs:** MSSQL stürzt auf CPUs mit P- und E-Kernen beim Start ab. Deshalb steht in `docker-compose.yaml` `cpuset: "0-5"`.
 - **Host-Port 1434:** Der Port vermeidet Konflikte mit anderen lokalen MSSQL-Containern auf 1433.

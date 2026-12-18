@@ -52,6 +52,8 @@ services:
       DB_USERNAME: SA
       DB_PASSWORD: ${DB_PASSWORD}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD fehlt in .env}
+      # true: Backend setzt bei jedem Start alle Tabellen auf die Demo-Daten zurück
+      DEMO_DATEN: ${DEMO_DATEN:-true}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8081/actuator/health"]
       interval: 30s

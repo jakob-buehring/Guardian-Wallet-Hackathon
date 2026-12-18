@@ -44,6 +44,8 @@ guardian:
   cors-allowed-origins:
     - http://localhost:4200
     - http://localhost:5173
+  # Leert bei jedem Start alle Tabellen und lädt db/demo-daten.sql (DemoDatenInitializer)
+  demo-daten: ${DEMO_DATEN:true}
 
 # at.hackathon.guardian.wallet.WalletProperties: Wallet-API (Node, wallet/). Im Container: http://host.docker.internal:3001
 guardian.wallet:
