@@ -5,6 +5,7 @@
   "scripts": {
     "balances": "tsx scripts/balances.ts",
     "deploy": "tsx scripts/deploy-safe.ts",
+    "demo-pay": "tsx scripts/demo-pay.ts",
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {

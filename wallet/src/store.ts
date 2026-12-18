@@ -1,0 +1,69 @@
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export type ProposalStatus = "pending" | "rejected" | "executed" | "stale";
+
+export type StoredSafeTxData = {
+  to: string;
+  value: string;
+  data: string;
+  operation: string;
+  safeTxGas: string;
+  baseGas: string;
+  gasPrice: string;
+  gasToken: string;
+  refundReceiver: string;
+  nonce: string;
+};
+
+export type Proposal = {
+  id: string;
+  safeTxHash: string;
+  txData: StoredSafeTxData;
+  signatures: Record<string, string>;
+  proposer: "shopper" | "human";
+  to: string;
+  amountUsdc: string;
+  memo: string;
+  status: ProposalStatus;
+  rejectReason?: string;
+  executedTxHash?: string;
+  createdAt: string;
+};
+
+const STORE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../data/proposals.json");
+
+function ensureStore() {
+  mkdirSync(dirname(STORE_PATH), { recursive: true });
+  if (!existsSync(STORE_PATH)) writeFileSync(STORE_PATH, "[]\n");
+}
+
+function readAll(): Proposal[] {
+  ensureStore();
+  const raw = readFileSync(STORE_PATH, "utf8").trim();
+  return raw ? (JSON.parse(raw) as Proposal[]) : [];
+}
+
+function writeAll(proposals: Proposal[]) {
+  ensureStore();
+  writeFileSync(STORE_PATH, JSON.stringify(proposals, null, 2) + "\n");
+}
+
+export function listProposals(): Proposal[] {
+  return readAll();
+}
+
+export function getProposal(id: string): Proposal {
+  const found = readAll().find((p) => p.id === id);
+  if (!found) throw new Error(`Proposal ${id} not found`);
+  return found;
+}
+
+export function saveProposal(proposal: Proposal): void {
+  const proposals = readAll();
+  const i = proposals.findIndex((p) => p.id === proposal.id);
+  if (i === -1) proposals.push(proposal);
+  else proposals[i] = proposal;
+  writeAll(proposals);
+}
