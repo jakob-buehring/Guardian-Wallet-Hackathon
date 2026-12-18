@@ -2,7 +2,7 @@
 import type { Hono } from "hono";
 import { SAFE_ADDRESS } from "./config.ts";
 import { checkRecipient, simulate } from "./checks.ts";
-import { guardianApprove, decodeProposal, review } from "./review.ts";
+import { guardianApprove, decodeProposal, recordVerdict, review } from "./review.ts";
 import { reject } from "./safe.ts";
 import { getProposal } from "./store.ts";
 
@@ -54,7 +54,20 @@ export function register(app: Hono) {
     try {
       const body = await c.req.json<{ reason?: string }>();
       if (!body.reason) throw new Error("Need reason");
+      recordVerdict(c.req.param("id"), "red", [body.reason]);
       reject(c.req.param("id"), body.reason, "guardian");
+      return c.json(getProposal(c.req.param("id")));
+    } catch (err) {
+      return fail(c, err);
+    }
+  });
+
+  // The Guardian agent hands the decision to the human: stored as a yellow verdict with its question.
+  app.post("/proposals/:id/guardian-ask", async (c) => {
+    try {
+      const body = await c.req.json<{ question?: string }>();
+      if (!body.question) throw new Error("Need question");
+      recordVerdict(c.req.param("id"), "yellow", [body.question]);
       return c.json(getProposal(c.req.param("id")));
     } catch (err) {
       return fail(c, err);

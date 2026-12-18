@@ -7,7 +7,10 @@ import { addSignature, execute, getSafe, proposePayment, proposeRaw, reject } fr
 import { getProposal, listProposals } from "./store.ts";
 import { addEvent, listEvents } from "./events.ts";
 import { register as registerShop } from "./shop.ts";
+import { onExecuted, register as registerGiftcards } from "./giftcards.ts";
+import { register as registerPages } from "./pages.ts";
 import { startGuardian, startShopper } from "./agents.ts";
+import { warmUp } from "./agent-runner.ts";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,6 +29,21 @@ const dashboardFile = resolve(dirname(fileURLToPath(import.meta.url)), "../publi
 app.get("/", (c) => c.html(readFileSync(dashboardFile, "utf8")));
 
 registerShop(app);
+registerGiftcards(app);
+registerPages(app);
+
+// On-chain proof for the app: block, gas paid in AVAX and who sent it.
+app.get("/tx/:hash", async (c) => {
+  try {
+    const hash = c.req.param("hash");
+    if (!/^0x[0-9a-fA-F]{64}$/.test(hash)) throw new Error("Bad tx hash");
+    const r = await publicClient.getTransactionReceipt({ hash: hash as `0x${string}` });
+    const fee = r.gasUsed * r.effectiveGasPrice;
+    return c.json({ status: r.status, blockNumber: r.blockNumber.toString(), gasUsed: r.gasUsed.toString(), feeAvax: formatUnits(fee, 18), from: r.from, to: r.to, chainId: 43113 });
+  } catch (err) {
+    return fail(c, err);
+  }
+});
 
 app.get("/events", (c) => {
   const since = c.req.query("since");
@@ -49,9 +67,9 @@ app.post("/events", async (c) => {
 // Starts the Shopping agent in the background. Watch GET /events for its steps.
 app.post("/agents/shopper", async (c) => {
   try {
-    const b = await c.req.json<{ task?: string }>();
+    const b = await c.req.json<{ task?: string; mode?: string }>();
     if (!b.task) throw new Error("Need task");
-    startShopper(b.task);
+    startShopper(b.task, b.mode === "giftcard" ? "giftcard" : "shop");
     return c.json({ started: true });
   } catch (err) {
     return fail(c, err);
@@ -156,7 +174,8 @@ app.post("/proposals/:id/reject", async (c) => {
 app.post("/proposals/:id/execute", async (c) => {
   try {
     const txUrl = await execute(c.req.param("id"));
-    return c.json({ txUrl });
+    const order = onExecuted(getProposal(c.req.param("id")));
+    return c.json(order ? { txUrl, order } : { txUrl });
   } catch (err) {
     return fail(c, err);
   }
@@ -177,3 +196,4 @@ const port = Number(process.env.WALLET_PORT || 3001);
 const hostname = process.env.WALLET_HOST || "127.0.0.1";
 serve({ fetch: app.fetch, port, hostname });
 console.log(`wallet api on http://${hostname}:${port}`);
+if (process.env.NO_GROK_WARMUP !== "1") warmUp(); // start Grok's background service now, not at the first agent run

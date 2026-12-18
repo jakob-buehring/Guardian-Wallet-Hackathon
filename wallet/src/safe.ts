@@ -43,11 +43,13 @@ export async function proposePayment({
   amountUsdc,
   memo,
   proposer,
+  orderId,
 }: {
   to: string;
   amountUsdc: string;
   memo: string;
   proposer: "shopper" | "human";
+  orderId?: string;
 }): Promise<{ id: string; safeTxHash: string }> {
   const sdk = await getSafe(KEYS[proposer]);
   const data = encodeFunctionData({
@@ -71,6 +73,7 @@ export async function proposePayment({
     status: "pending",
     createdAt,
     kind: "payment",
+    ...(orderId ? { orderId } : {}),
     history: [{ at: createdAt, actor: proposer, action: "propose", detail: `${amountUsdc} USDC to ${to}` }],
   });
   addEvent({ agent: proposer, type: "wallet", text: `Proposed ${amountUsdc} USDC to ${to.slice(0, 10)}...: ${memo}`, data: { id } });

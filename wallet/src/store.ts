@@ -47,6 +47,7 @@ export type Proposal = {
   kind: "payment" | "raw";
   history: HistoryEntry[];
   guardian?: GuardianReview;
+  orderId?: string; // gift card order this payment pays for (src/giftcards.ts)
 };
 
 function normalize(proposal: Proposal): Proposal {
