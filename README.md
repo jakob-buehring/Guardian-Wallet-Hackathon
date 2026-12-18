@@ -12,15 +12,16 @@ Guardian Wallet is a self-custody wallet that an AI shopping agent can use witho
 - **Wallet:** a [Safe 2-of-2 smart account](https://testnet.snowtrace.io/address/0x8F9EB3a1CFC2998768559225a113eF2950dD1565) on Fuji. Owners: the human and the Guardian agent, threshold 2. The Shopping agent is **not an owner**: it can only propose, so nobody can bypass the Guardian.
 - **Money:** Circle test USDC on Fuji. Payments are normal Safe `execTransaction` calls, signed offchain with EIP-712 and executed by the backend (`wallet/src/safe.ts`).
 - **Shopping agent:** Grok with tools `search_shop`, `get_checkout`, `propose_payment`. The shop answers HTTP 402 with the payment terms (x402 style). A malicious checkout asks for an unlimited `approve` instead.
-- **Guardian agent (in progress):** Grok that chooses its own tools per proposal: calldata decoding (viem), `eth_call` simulation as the Safe, recipient history from the Routescan API. It signs, asks the human, or rejects with a plain-language reason.
+- **Guardian agent:** Grok that chooses its own tools per proposal: calldata decoding (viem), `eth_call` simulation as the Safe, recipient history from the Routescan API. Different risks, different paths: a phishing `approve(MAX)` is decoded, the address is checked, the simulation is skipped and it is **rejected** with a plain-language reason; a normal shop payment is decoded, checked, simulated and **signed**; an over-budget payment is **escalated to the human**. A rule engine under the agent means a red proposal can never be signed, even if the LLM is fooled.
 - **Optional (planned):** a Zodiac Delay module as a 7-day emergency exit; its contracts are already deployed on Fuji.
-- **Real transactions on Fuji:** [payment 1](https://testnet.snowtrace.io/tx/0x2081d6be096a5e4d9ea1545a725485dc78731162dcd33374703f53ced2f61884), [payment 2](https://testnet.snowtrace.io/tx/0xa9482338f2eb6ad46b7d99718089e1c5c0a3f48a06ea7cbee07ae45859ddb570), each signed by both owners.
+- **Real transactions on Fuji** (all signed by both owners): Guardian-approved payments [1](https://testnet.snowtrace.io/tx/0x9943d659972758a6219842a1cc8c0d3f7b16d8814b25020d5d6f6f54d7478076) and [2](https://testnet.snowtrace.io/tx/0x6972ffed71c2040b8f71ac121ba159fa691ed23c8836511d17185a64a61a8ab6); earlier payments [3](https://testnet.snowtrace.io/tx/0x2081d6be096a5e4d9ea1545a725485dc78731162dcd33374703f53ced2f61884) and [4](https://testnet.snowtrace.io/tx/0xa9482338f2eb6ad46b7d99718089e1c5c0a3f48a06ea7cbee07ae45859ddb570). Rejected proposals never reach the chain.
 
 How to run (Node 22+, test keys in `.env`, Grok CLI signed in with `grok login`):
 ```
 cd wallet && npm install
 npm run api            # http://localhost:3001 shows a test dashboard
 npm run agent:shopper -- "Buy printer paper, max 20 USDC"
+npm run demo           # the four jury demos, end to end (Grok CLI needed)
 ```
 API reference: `docs/wallet/API.md`. Research notes: `docs/wallet/RESEARCH.md`.
 
@@ -89,6 +90,9 @@ Regeln:
 | `CLAUDE.md` | Regeln für Claude Code: welches Modell wofür, was an Grok delegiert wird |
 | `AGENTS.md` | dieselben Regeln für Cursor, die Grok-CLI und andere Agents |
 | `grok-mcp/` | MCP-Server: Claude ruft Grok über `grok -p` auf (kein API-Key nötig) |
+| `wallet/` | Wallet-Modul (TypeScript): Safe, Proposals, Wächter-Checks, Agents, Fake-Shop, Test-Dashboard (`npm run api`, dann http://localhost:3001), Demo-Skript (`npm run demo`) |
+| `docs/wallet/API.md` | HTTP-API des Wallet-Moduls für Frontend und Backend |
+| `docs/meetings/` | Meeting-Notizen |
 | `docs/wallet/RESEARCH.md` | Wallet-Recherche für Agents: geprüfte Adressen, Safe-SDK-API, Rezepte, wo man nachschaut |
 | `.claude/skills/` | Claude-Skills `/ponytail` (minimaler Code) und `/caveman` (kurze Antworten, spart Usage) |
 | `scratch-check/check.mjs` | Fuji-Bereitschafts-Check |
