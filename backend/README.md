@@ -49,6 +49,8 @@ curl localhost:8081/actuator/health
 | `/api/**` | USER, ADMIN |
 
 Den Admin legt das Backend beim Start an: Username `admin`, Passwort `ADMIN_PASSWORD` aus `.env`.
+Zusätzlich legt es beim Start den Demo-User an: `demo` / `Demo-1234` (Rolle `USER`).
+Schnellstart ohne Docker: `./mvnw -q package -DskipTests && java -jar target/guardian-0.0.1-SNAPSHOT.jar --spring.profiles.active=h2`
 
 ## Struktur (`at.hackathon.guardian`)
 ```

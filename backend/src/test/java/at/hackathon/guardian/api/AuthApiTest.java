@@ -84,6 +84,13 @@ class AuthApiTest {
     }
 
     @Test
+    void demoUserKannSichAnmelden() throws Exception {
+        mvc.perform(get("/api/auth/me").with(httpBasic("demo", "Demo-1234")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rolle").value("USER"));
+    }
+
+    @Test
     void healthIstOhneAnmeldungErreichbar() throws Exception {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
