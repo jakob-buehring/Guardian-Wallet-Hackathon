@@ -64,6 +64,17 @@ export async function assess(id: string): Promise<Review> {
   return result;
 }
 
+// Stores the Guardian agent's own decision (ask_human / reject) on the proposal, so apps see it, not only the feed.
+export function recordVerdict(id: string, verdict: Risk, reasons: string[]): void {
+  const at = new Date().toISOString();
+  updateProposal(id, (x) => {
+    if (x.status !== "pending") throw new Error(`Proposal ${id} is ${x.status}`);
+    x.guardian = { verdict, reasons, tools: ["guardian_agent"], at };
+    x.history.push({ at, actor: "guardian", action: "review", detail: `${verdict}: ${reasons.join(" ")}`.slice(0, 300) });
+  });
+  addEvent({ agent: "guardian", type: "verdict", text: `${verdict.toUpperCase()}: ${reasons.join(" ")}`, data: { id, verdict } });
+}
+
 // Full review and action: green -> Guardian signs, red -> reject, yellow -> wait for the human.
 export async function review(id: string): Promise<Review & { action: "signed" | "rejected" | "waiting_for_human" }> {
   const p = getProposal(id);

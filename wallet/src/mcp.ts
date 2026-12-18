@@ -51,7 +51,9 @@ function tool(name: string, run: (args: any) => Promise<{ status: number; body: 
 
 const server = new McpServer({ name: `wallet-${TOOLSET}`, version: "1.0.0" });
 
-if (TOOLSET === "shopper") {
+// "shopper": the fake shop demos. "giftcard": only the gift card tools, so the agent stays on task.
+if (TOOLSET === "shopper" || TOOLSET === "giftcard") {
+  if (TOOLSET === "shopper") {
   server.registerTool(
     "search_shop",
     { description: "Search the shop for products. Returns id, name, priceUsdc, seller and payTo.", inputSchema: { query: z.string() } },
@@ -87,6 +89,28 @@ if (TOOLSET === "shopper") {
       const data = encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [spender, value] });
       return api("POST", "/proposals/raw", { to: token, data, memo, proposer: "shopper" });
     }),
+  );
+  }
+  server.registerTool(
+    "search_products",
+    { description: "Search the product catalog of many shops. Returns id, name, priceUsdc and shop.", inputSchema: { query: z.string() } },
+    tool("search_products", ({ query }) => api("GET", `/catalog/search?q=${encodeURIComponent(query)}`)),
+  );
+  server.registerTool(
+    "quote_giftcard",
+    {
+      description: "List gift card offers for a product's shop, cheapest first: store, storeId, cardValueUsdc (closest card that covers the price), costUsdc.",
+      inputSchema: { productId: z.string() },
+    },
+    tool("quote_giftcard", ({ productId }) => api("GET", `/giftcards/quote/${encodeURIComponent(productId)}`)),
+  );
+  server.registerTool(
+    "buy_giftcard",
+    {
+      description: "Buy one gift card for a product from a store. Creates the payment proposal; the Guardian reviews it. Returns the order with its id and proposalId.",
+      inputSchema: { productId: z.string(), storeId: z.string() },
+    },
+    tool("buy_giftcard", ({ productId, storeId }) => api("POST", "/giftcards/orders", { productId, storeId, proposer: "shopper" })),
   );
   server.registerTool(
     "get_proposal",
@@ -138,10 +162,7 @@ if (TOOLSET === "guardian") {
   server.registerTool(
     "ask_human",
     { description: "Ask the human to decide (unusual but not clearly bad). The proposal stays pending.", inputSchema: { id: z.string(), question: z.string() } },
-    tool("ask_human", async ({ id, question }) => {
-      await event("verdict", `yellow: ${question}`, { id, verdict: "yellow", question });
-      return { status: 200, body: { asked: true } };
-    }),
+    tool("ask_human", async ({ id, question }) => missing(await api("POST", `/proposals/${encodeURIComponent(id)}/guardian-ask`, { question }))),
   );
 }
 

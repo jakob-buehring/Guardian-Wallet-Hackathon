@@ -1,3 +1,4 @@
 [
-  { "name": "Demo Shop", "address": "0x000000000000000000000000000000000000bEEF" }
+  { "name": "Demo Shop", "address": "0x000000000000000000000000000000000000bEEF" },
+  { "name": "GiftHub (gift cards)", "address": "0x998E106EFcAc405F8f38Fbf38b535057F2064749" }
 ]

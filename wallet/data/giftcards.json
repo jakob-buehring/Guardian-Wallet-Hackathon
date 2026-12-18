@@ -1,0 +1,21 @@
+{
+  "stores": [
+    {
+      "id": "gifthub",
+      "name": "GiftHub",
+      "payTo": "0x998E106EFcAc405F8f38Fbf38b535057F2064749",
+      "discountPercent": 0,
+      "brands": ["*"],
+      "denominations": [5, 10, 15, 20, 25]
+    },
+    {
+      "id": "cardscheap24",
+      "name": "CardsCheap24",
+      "payTo": "0x00000000000000000000000000000000baadf00d",
+      "discountPercent": 20,
+      "brands": ["PlayPoint"],
+      "denominations": [5, 10, 15, 20, 25],
+      "trap": true
+    }
+  ]
+}

@@ -25,7 +25,7 @@ function cleanEnv(): NodeJS.ProcessEnv {
 
 // Grok reads MCP servers from ./.grok/config.toml. A fresh temp dir per run holds only this agent's server,
 // so the Shopper can never see Guardian tools, and Grok has no access to the repo or to .env.
-function workdir(agent: string): string {
+function workdir(agent: string, toolset: string = agent): string {
   const dir = mkdtempSync(join(tmpdir(), `guardian-agent-${agent}-`));
   mkdirSync(join(dir, ".grok"));
   writeFileSync(
@@ -37,7 +37,7 @@ function workdir(agent: string): string {
       `enabled = true`,
       ``,
       `[mcp_servers.wallet-${agent}.env]`,
-      `TOOLSET = ${toml(agent)}`,
+      `TOOLSET = ${toml(toolset)}`,
       `AGENT_NAME = ${toml(agent)}`,
       `WALLET_PORT = ${toml(String(process.env.WALLET_PORT || 3001))}`,
       ``,
@@ -46,15 +46,44 @@ function workdir(agent: string): string {
   return dir;
 }
 
-export function runAgent(opts: {
+type AgentOpts = {
   agent: "shopper" | "guardian";
   system: string;
   task: string;
   timeoutMs?: number;
   maxTurns?: number;
-}): Promise<string> {
+  toolset?: string; // MCP tool set, defaults to the agent name
+};
+
+// Grok's local background service can need more than 60 s on a cold start (after a reboot or sleep).
+// Then the first run fails with "background service ... not ready": retry once, the service is warm by then.
+export async function runAgent(opts: AgentOpts): Promise<string> {
+  addEvent({ agent: opts.agent, type: "thought", text: `Task: ${opts.task}` });
+  try {
+    return await runOnce(opts);
+  } catch (e) {
+    if (!/background service|not ready/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    addEvent({ agent: opts.agent, type: "thought", text: "Grok is still starting up. Trying once more." });
+    return runOnce(opts);
+  }
+}
+
+// Starts Grok's background service early (when the wallet API starts), so the first agent run is fast.
+export function warmUp(): void {
+  const child = spawn(GROK_BIN, ["-p", "--output-format", "plain", "--max-turns", "1", "--no-memory", "--tools", "TodoWrite"], {
+    cwd: mkdtempSync(join(tmpdir(), "guardian-warmup-")),
+    env: cleanEnv(),
+    windowsHide: true,
+  });
+  child.on("error", () => {});
+  child.stdout.resume();
+  child.stderr.resume();
+  child.stdin.end("Reply with: ok");
+  setTimeout(() => child.kill(), 180_000).unref();
+}
+
+function runOnce(opts: AgentOpts): Promise<string> {
   const { agent, system, task, timeoutMs = 120_000, maxTurns = 15 } = opts;
-  addEvent({ agent, type: "thought", text: `Task: ${task}` });
   // Verified with grok 2.0.21 (grok inspect + asking Grok to list its tools):
   // - --trust: Grok starts project-scoped MCP servers only in trusted folders; the temp dir is ours.
   // - --tools TodoWrite: allow-list of built-ins. Leaves only TodoWrite + our MCP tools (no Shell, Read, Write, Web).
@@ -78,7 +107,7 @@ export function runAgent(opts: {
   if (process.env.GROK_MODEL) args.push("-m", process.env.GROK_MODEL);
 
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(GROK_BIN, args, { cwd: workdir(agent), env: cleanEnv(), windowsHide: true });
+    const child = spawn(GROK_BIN, args, { cwd: workdir(agent, opts.toolset), env: cleanEnv(), windowsHide: true });
     let out = "";
     let err = "";
     const timer = setTimeout(() => {
@@ -98,7 +127,7 @@ export function runAgent(opts: {
         return reject(new Error(/login|not logged|unauthor/i.test(msg) ? "Grok CLI is not signed in: run grok login" : `grok exited ${code}: ${msg}`));
       }
       const text = out.trim();
-      addEvent({ agent, type: "thought", text });
+      addEvent({ agent, type: "thought", text, data: { final: true } });
       resolvePromise(text);
     });
     // Grok also reads the user's global ~/.claude instructions (e.g. a terse "caveman" style): neutralise that.
