@@ -96,7 +96,7 @@ async function pollSafe() {
     state.safe = await api("GET", "/safe");
     $("balance").textContent = usdc(state.safe.usdcBalance);
     $("addr").textContent = short(state.safe.address);
-    $("owners").textContent = `You + Guardian, ${state.safe.threshold} of ${state.safe.owners.length}`;
+    $("owners").textContent = `You + Guardian sign (${state.safe.threshold} of ${state.safe.owners.length})`;
   } catch {
     /* shown by the main poll */
   }
@@ -354,12 +354,12 @@ function cardWallet() {
   }, {}));
   return h("div", { class: "card wallet-cards" },
     h("h3", {}, "Your gift cards"),
-    h("p", { class: "sub" }, "Money left on cards you bought. The next item from that shop can use it."),
+    h("p", { class: "sub" }, "Money left on cards you bought. The next purchase at that shop can use it."),
     h("div", { class: "mini-cards" },
       grouped.map((b) =>
         h("div", { class: `mini-card shop-${b.shop.toLowerCase()}` },
           h("span", { class: "mc-shop" }, b.shop),
-          h("span", { class: "mc-value" }, `${usdc(b.remainingUsdc)} USDC left`),
+          h("span", { class: "mc-value" }, `${usdc(b.remainingUsdc)} USDC`),
           h("span", { class: "mc-store" }, `from ${b.store}`)))));
 }
 
@@ -378,7 +378,7 @@ function showcase() {
         },
           h("img", { src: imgOf(x.id), alt: "", loading: "lazy" }),
           h("span", { class: "p-name" }, x.name.replace(`${x.shop} `, "")),
-          h("span", { class: "p-meta" }, h("span", {}, x.shop), h("b", {}, `${usdc(x.priceUsdc)} USDC`))))));
+          h("span", { class: "p-meta" }, h("span", {}, x.shop), h("b", {}, `${usdc(x.priceUsdc)} USDC · ${usdc(x.priceUsdc * 10)} €`))))));
 }
 
 function redeemedCard() {
@@ -602,7 +602,7 @@ function leftoverNote(p, o, busy) {
   const from = [...new Set(state.balances.filter((b) => b.shop === o.shop).map((b) => b.store))].join(", ");
   const enough = left + 1e-9 >= Number(o.productPriceUsdc);
   return h("div", { class: "leftover" },
-    h("span", { class: "lo-icon" }, "🎁"),
+    
     h("div", {},
       h("b", {}, `You still have ${usdc(left)} USDC on a ${o.shop} gift card from ${from}.`),
       h("p", {}, enough ? "That covers this item. Use it, and no new payment is needed." : "Not enough for this item, but you can still use it later."),

@@ -18,6 +18,8 @@ const theme = (shop: string) => THEMES[shop] ?? fallbackTheme;
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
 const eur = (usdc: string | number) => (Number(usdc) * 10).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+// Both prices side by side, so the demo scale is never a surprise.
+const both = (usdc: string | number) => `${eur(usdc)} <small style="font-weight:400;color:#666">· ${esc(usdc)} test USDC</small>`;
 const find = (id: string) => catalog().find((p) => p.id === id);
 
 // A product picture: the item on a soft gradient in the shop's colours.
@@ -130,7 +132,7 @@ const header = (shop: string) => {
 };
 
 const tile = (p: Product) =>
-  `<a class="tile" href="/p/${encodeURIComponent(p.id)}"><img src="${esc(imgUrl(p))}" alt=""><div><small>${esc(p.shop)}</small><b>${esc(p.name)}</b><div class="tp">${eur(p.priceUsdc)}</div></div></a>`;
+  `<a class="tile" href="/p/${encodeURIComponent(p.id)}"><img src="${esc(imgUrl(p))}" alt=""><div><small>${esc(p.shop)}</small><b>${esc(p.name)}</b><div class="tp">${both(p.priceUsdc)}</div></div></a>`;
 
 function productPage(p: Product): string {
   const t = theme(p.shop);
@@ -152,10 +154,8 @@ function productPage(p: Product): string {
   <div>
     <div class="brand">${esc(p.shop)}</div>
     <h1>${esc(p.name)}</h1>
-    <div class="stars">★★★★★ <small>4.8 · 312 reviews</small></div>
     <div class="price" data-agent>${eur(p.priceUsdc)}</div>
-    <p class="vat">incl. VAT · free shipping · = ${esc(p.priceUsdc)} test USDC</p>
-    <div class="stock">● In stock, ships tomorrow</div>
+    <p class="vat">= ${esc(p.priceUsdc)} test USDC (demo scale: 10 € = 1 test USDC)</p>
     <a class="btn" href="#">Add to cart</a>
     <div class="pay">
       <b>How you can pay</b>
@@ -163,11 +163,11 @@ function productPage(p: Product): string {
       <span class="no">No crypto accepted.</span> Guardian Wallet pays with a ${esc(p.shop)} gift card bought with USDC.
       ${left > 0 ? `<p style="margin:8px 0 0;color:#1d7a46;font-weight:600">You still have ${eur(left)} (${left} USDC) on a ${esc(p.shop)} gift card.</p>` : ""}
     </div>
-    <ul class="feat"><li>${esc(t.tagline)}</li><li>2-year warranty</li><li>30-day returns</li></ul>
+    
   </div>
 </section>
 ${more.length ? `<h2>More from ${esc(p.shop)}</h2><div class="grid">${more.map(tile).join("")}</div>` : ""}
-</main><footer>${esc(p.shop)} · ${esc(t.tagline)}</footer>`, `<meta property="og:image" content="${esc(imgUrl(p))}"><script type="application/ld+json">${ld}</script>`);
+</main><footer>${esc(p.shop)} · Photos: Unsplash</footer>`, `<meta property="og:image" content="${esc(imgUrl(p))}"><script type="application/ld+json">${ld}</script>`);
 }
 
 function shopPage(shop: string): string {
@@ -225,7 +225,9 @@ export function register(app: Hono) {
   app.get("/img/:id", (c) => {
     c.header("content-type", "image/svg+xml");
     c.header("cache-control", "public, max-age=3600");
-    return c.body(productSvg(find(c.req.param("id"))));
+    const p = find(c.req.param("id"));
+    if (p?.image) return c.redirect(p.image); // real product photo (Unsplash)
+    return c.body(productSvg(p));
   });
   app.get("/p/:id", (c) => {
     const p = find(c.req.param("id"));
