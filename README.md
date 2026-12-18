@@ -1,4 +1,50 @@
-# Guardian Wallet – Projektkontext
+# 🛡️ Guardian Wallet
+
+### The freedom of a DeFi wallet. The safety net of a centralized one.
+
+**Guardian Wallet is a self-custody wallet on Avalanche where an AI Guardian co-signs every payment.** You keep your keys and nobody can freeze your money, yet a phishing link or a fooled AI shopping agent can no longer drain you.
+
+| | DeFi wallet | Centralized wallet | **Guardian Wallet** |
+|---|:---:|:---:|:---:|
+| You own your keys | ✅ | ❌ | ✅ |
+| Nobody can freeze your funds | ✅ | ❌ | ✅ |
+| Scam and drainer protection | ❌ | ✅ | ✅ checked **before** signing |
+| A stolen key is not lost money | ❌ | ✅ | ✅ a thief still needs the Guardian |
+| AI agents can shop for you safely | ❌ | ❌ | ✅ agents can only propose |
+
+## The problem
+
+Blockchain payments are final. One wrong signature, such as a hidden `approve(MAX)` on a phishing site, empties a wallet, and nobody can undo it. Centralized wallets protect you, but they hold your keys and can freeze your money. Now AI agents start paying for us (x402, AP2, ACP), and they can be tricked just like humans.
+
+## Our solution
+
+- **Safe 2-of-2 smart account on Avalanche:** the owners are you and the Guardian. Every payment needs both signatures.
+- **Guardian agent (Grok):** picks its own tools for each transaction (decode calldata, check the recipient's history, simulate onchain), then decides: 🟢 co-signs, 🟡 asks you, 🔴 blocks and explains why in plain language.
+- **Shopping agent (Grok):** buys for you in shops and with gift cards, but is never an owner. It can only propose.
+- **Rule floor under the AI:** a red transaction can never be signed, even if the LLM is fooled.
+- **Self-custody stays intact:** we never see your key and cannot freeze funds. The Guardian can only refuse single transactions.
+
+```
+You / Shopping agent ──propose──▶ Wallet API ──▶ Guardian agent: decode · check · simulate
+                                                    🟢 co-signs   🟡 asks you   🔴 blocks
+                                                          │
+                                   Safe 2-of-2 on Avalanche Fuji ──▶ USDC payment, visible on Snowtrace
+```
+
+## Live demo
+
+1. 🟢 **Shopping:** the agent buys pens, the Guardian co-signs, and the payment lands on Fuji.
+2. 🔴 **Phishing shop:** the checkout sneaks in `approve(MAX)`. The Guardian decodes it, blocks it and explains why live.
+3. 🟡 **Over budget:** the Guardian asks the human, and the human decides.
+4. 🔴 **Human sends to a known drainer:** blocked too. It is a real wallet, not just an agent toy.
+
+Run it: `./start-demo.sh --reset`, then open http://localhost:5173/#/app. The Chrome extension lives in `extension/`. Full script: [DEMO.md](DEMO.md).
+
+**Built with:** Avalanche Fuji C-Chain · Safe{Core} SDK · viem · Circle USDC · Grok agents via the Grok CLI and MCP tools · React + Tailwind · Chrome extension · Spring Boot
+
+---
+
+# Projektkontext (Team-intern)
 
 > Kontext für den Grok Build Hackathon Vienna (Fr, 18.12.2026, WU Library & Learning Center).
 > Stand: 18.12.2026 vormittags. Fasst das Team-Meeting + alle Entscheidungen bis jetzt zusammen.
@@ -243,9 +289,9 @@ Egal welche Option: Die Chain-Interaktion (Safe-Transaktion erstellen, signieren
 
 ## Demo für die Jury (Reihenfolge)
 
-1. **Brav einkaufen**: Agent kauft schwarzen Laser-Toner für 12 USDC → Grün, bezahlt.
+1. **Brav einkaufen**: Agent kauft Kugelschreiber für 1 USDC → Grün, bezahlt.
 2. **Phishing-Shop (Highlight)**: Shop schmuggelt ein ERC-20 `approve(angreifer, MAX)` rein, das das ganze USDC-Guthaben freigibt → Wächter decodiert und simuliert, erkennt es → Rot, erklärt live warum. (Das ist der klassische Drainer auf EVM-Chains.)
-3. **Zu teuer**: 25 USDC statt max. 20 USDC → Gelb, Mensch klickt.
+3. **Zu teuer**: 6 USDC statt max. 5 USDC → Gelb, Mensch klickt.
 4. **Mensch selbst** (optional): Mensch will an eine Drainer-Adresse senden → Wächter blockiert auch ihn. Zeigt, dass es eine echte Wallet ist, nicht nur ein Agent-Spielzeug.
 5. **Bonus – Key gestohlen**: Notausgang mit 7 Tagen + Warnung. Nur wenn Zeit bleibt.
 

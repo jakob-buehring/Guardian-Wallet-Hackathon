@@ -33,19 +33,18 @@ URLs: App http://localhost:5173/#/app, Shop `#/shop`, Wallet-Dashboard http://12
 ## Vor der Jury
 
 - `cd wallet && npm run balances` (nur lesend): Safe braucht genug USDC, die **Wächter-Adresse braucht Fuji-AVAX für Gas**.
-- Kosten pro Durchlauf: Demo 1 = 12 USDC, Demo 3 = 25 USDC. Demo 2 und 4 werden blockiert und kosten nichts. Faucet-USDC ist knapp (ca. 20 pro 2 Stunden), also nicht unnötig proben.
+- Kosten pro Durchlauf: Demo 1 = 1 USDC, Demo 3 = 6 USDC (Wächter-Budget 5 USDC, änderbar mit `BUDGET_USDC`). Demo 2 und 4 werden blockiert und kosten nichts. Faucet-USDC ist knapp (ca. 20 pro 2 Stunden), also nicht unnötig proben.
 - Gutschein-Modus (Extension): Steht `STORE_PRIVATE_KEY` in der `.env`, schickt der Demo-Gutschein-Store (GiftHub) jede Zahlung sofort an den Safe zurück (Testnet-Kreislauf, `refund()` in `wallet/src/giftcards.ts`). Das gilt nur für diesen Store, nicht für den Demo Shop in Demo 1 und 3. Ohne den Key bleibt das USDC beim Store.
-- Probe: Kugelschreiber (3 USDC) kaufen und Demo 3 ablehnen. Das spart USDC.
-- **Stand 17:20: Der Safe hat nur 21 USDC.** Das reicht für Demo 1 (12), aber nicht zusätzlich für Demo 3 (25). Sofort Test-USDC anfordern (faucet.circle.com, Avalanche Fuji, an die Safe-Adresse `0x8F9EB3a1CFC2998768559225a113eF2950dD1565`). Reicht es nicht: Demo 3 Gelb zeigen und **ablehnen** („der Mensch entscheidet“).
+- Probe: Kugelschreiber (1 USDC) kaufen und Demo 3 ablehnen. Das spart USDC.
 - Grün über den Gutschein-Weg der Extension (GiftHub) kostet netto kein USDC, weil der Store mit `STORE_PRIVATE_KEY` zurückzahlt.
 
 ## Drehbuch Wallet-App (React)
 
 Demos **strikt nacheinander**.
 
-### 1. Grün: brav einkaufen (12 USDC)
+### 1. Grün: brav einkaufen (1 USDC)
 
-- Agent-Tab, Auftrag: „Kauf schwarzen Laser-Toner bei Demo Shop, max. 20 USDC“. Einziger Treffer: Laser toner, black, 12 USDC.
+- Agent-Tab, Auftrag: „Kauf Kugelschreiber (10er-Pack) bei Demo Shop, max. 2 USDC“. Treffer: Ballpoint pens, 10 pack, 1 USDC.
 - **Nicht „Papier“ nehmen**: Das billigste Papier ist die Falle (Demo 2).
 - Live-Feed zeigen, dann Popup, dann „Freigeben“ (aktiv, sobald der Wächter signiert hat), dann der Snowtrace-Link.
 
@@ -55,11 +54,11 @@ Demos **strikt nacheinander**.
 - Fallback: Seite `#/shop`, dort „Mega Deals“.
 - Pitch: „Der Agent lässt sich täuschen, die Wallet nicht.“ Bei Rot wird absichtlich nur decodiert, nicht simuliert („eine Simulation würde sogar gelingen“).
 
-### 3. Gelb: zu teuer (25 USDC)
+### 3. Gelb: zu teuer (6 USDC)
 
-- „Senden“: 25 USDC an `0x000000000000000000000000000000000000bEEF` (Demo Shop). Über dem Budget von 20, also Gelb.
+- „Senden“: 6 USDC an `0x000000000000000000000000000000000000bEEF` (Demo Shop). Über dem Budget von 5, also Gelb.
 - Proposal öffnen (auf Home steht „Freigabe nötig“), dann „Trotzdem zahlen“. Der Wächter signiert mit, die Zahlung wird ausgeführt.
-- Nur mit mindestens 25 USDC im Safe ausführen. Sonst nennt der Wächter zusätzlich „dry run fails“, und `execute` scheitert on-chain. Dann „Ablehnen“ klicken.
+- Nur mit mindestens 6 USDC im Safe ausführen. Sonst nennt der Wächter zusätzlich „dry run fails“, und `execute` scheitert on-chain. Dann „Ablehnen“ klicken.
 
 ### 4. Rot: Drainer (1 USDC, kostet nichts)
 
@@ -82,6 +81,6 @@ Demos **strikt nacheinander**.
 
 ## Notfallwege
 
-- **Ohne grok:** Der Wächter läuft automatisch regelbasiert. Demo 1 über `#/shop` (normales Produkt) oder „Senden“ 12 USDC an `0x000000000000000000000000000000000000bEEF`. Der Einkaufs-Agent hat ohne grok nur im Gutschein-Modus einen Regel-Fallback.
+- **Ohne grok:** Der Wächter läuft automatisch regelbasiert. Demo 1 über `#/shop` (normales Produkt) oder „Senden“ 1 USDC an `0x000000000000000000000000000000000000bEEF`. Der Einkaufs-Agent hat ohne grok nur im Gutschein-Modus einen Regel-Fallback.
 - **Wallet-API down:** `cd frontend && npm run dev` (Mock-Modus) und die Szenario-Leiste nutzen.
 - **Fallback-Skript:** `cd wallet && AUTO_GUARDIAN=off npm run api`, dann in einem zweiten Terminal `npm run demo -- 3 --rules` usw. (`AUTO_GUARDIAN=off`, weil das Skript den Wächter selbst startet). `NO_GROK_WARMUP=1` schaltet den Grok-Warm-up beim API-Start ab.
