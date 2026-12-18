@@ -7,7 +7,7 @@ import { addSignature, execute, getSafe, proposePayment, proposeRaw, reject } fr
 import { getProposal, listProposals } from "./store.ts";
 import { addEvent, listEvents } from "./events.ts";
 import { register as registerShop } from "./shop.ts";
-import { startShopper } from "./agents.ts";
+import { startGuardian, startShopper } from "./agents.ts";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,6 +52,17 @@ app.post("/agents/shopper", async (c) => {
     const b = await c.req.json<{ task?: string }>();
     if (!b.task) throw new Error("Need task");
     startShopper(b.task);
+    return c.json({ started: true });
+  } catch (err) {
+    return fail(c, err);
+  }
+});
+
+// Starts the Guardian agent for one proposal in the background. Watch GET /events.
+app.post("/agents/guardian/:id", (c) => {
+  try {
+    getProposal(c.req.param("id"));
+    startGuardian(c.req.param("id"));
     return c.json({ started: true });
   } catch (err) {
     return fail(c, err);

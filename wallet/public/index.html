@@ -114,7 +114,9 @@ function renderProposal(p) {
     row.append(
       el("button", { onclick: () => act(() => api("POST", `/proposals/${p.id}/sign`, { role: "human" })) }, has("human") ? "Human signed ✓" : "Sign as Human"),
       el("button", { onclick: () => act(() => api("POST", `/proposals/${p.id}/sign`, { role: "guardian" })) }, has("guardian") ? "Guardian signed ✓" : "Sign as Guardian (test)"),
-      el("button", { class: "primary", onclick: () => act(() => api("POST", `/proposals/${p.id}/execute`, {})) }, "Execute"),
+      el("button", { onclick: () => act(() => api("POST", `/proposals/${p.id}/review`, {})) }, "Guardian review (rules)"),
+      el("button", { class: "primary", onclick: () => act(() => api("POST", `/agents/guardian/${p.id}`, {})) }, "Guardian agent (AI)"),
+      el("button", { onclick: () => act(() => api("POST", `/proposals/${p.id}/execute`, {})) }, "Execute"),
       el("button", { class: "danger", onclick: () => act(() => api("POST", `/proposals/${p.id}/reject`, { reason: "Rejected in the test dashboard", actor: "human" })) }, "Reject"));
     box.append(row);
   }

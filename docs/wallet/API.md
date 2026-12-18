@@ -182,3 +182,23 @@ How an agent runs (`wallet/src/agent-runner.ts`): the Grok CLI (`grok -p`, signe
 ## Test dashboard
 
 `GET /` serves a one-page dashboard (`wallet/public/index.html`): Safe balance, a button to start the Shopping agent, buttons to add a phishing proposal or a 1 USDC test payment, every proposal with sign / execute / reject buttons, and the live log. Open `http://localhost:3001` while `npm run api` runs. It is a test tool, not the product UI: the "Sign as Guardian (test)" button signs without any review.
+
+## Guardian (review, tools, agent)
+
+Rules live in `wallet/src/checks.ts` (decode, simulate, recipient) and `wallet/src/review.ts` (budget 20 USDC, actions).
+
+| Endpoint | Does |
+|---|---|
+| `POST /proposals/:id/review` | One-shot rule-based review. Green: the Guardian signs. Red: rejected with reasons. Yellow: waits for the human. Returns `{ verdict, reasons, tools, action }` |
+| `POST /agents/guardian/:id` | Starts the Guardian **agent** (Grok + tools) for that proposal. If the agent fails, the rule-based review takes over |
+| `GET /proposals/:id/decode` | Decoded calls plus risk and plain-English reasons |
+| `GET /proposals/:id/simulate` | `eth_call` as the Safe: `{ ok, revertReason?, returnData? }`. **ok does not mean safe** |
+| `GET /recipient/:address` | `{ blocklisted, knownShop, paidBefore }` |
+| `POST /proposals/:id/guardian-approve` | The Guardian signs. **Refused for red; for yellow only after the human signed** (the LLM cannot override the rules) |
+| `POST /proposals/:id/guardian-reject { reason }` | Rejects |
+
+The verdict is stored on the proposal as `guardian: { verdict, reasons, tools, at }` and appears in `GET /events` as a `verdict` event.
+
+Typical flows: shop payment → green → Guardian signs → the app signs as human → `POST /proposals/:id/execute`. Phishing `approve(MAX)` → red → rejected, never signed. Yellow (new recipient, over budget) → the app asks the human, the human signs, then `guardian-approve`.
+
+Run from a terminal: `npm run agent:guardian -- <proposal id>` (about 20 s).
