@@ -53,6 +53,24 @@ Explorer API (**verified**: works without an API key, Etherscan format):
 `https://api.routescan.io/v2/network/testnet/evm/43113/etherscan/api?module=account&action=txlist&address=<addr>`
 and `action=tokentx&contractaddress=<USDC>&address=<addr>` for USDC transfers. Use it for the Guardian's "paid this address before?" check. Free tier is about 1–5 requests per second: cache results. Etherscan's API no longer supports Fuji (since 15.11.2026).
 
+## 2b. Proven in code (no gas): `node scratch-check/wallet-proof.mjs`
+
+The script runs the whole flow up to execution against Fuji, with the real test keys, without sending a transaction. Result on 18.12.: all PASS.
+- Predicted Safe (owners Human + Guardian, threshold 2, `saltNonce: "1"`): `0x8F9EB3a1CFC2998768559225a113eF2950dD1565`. Deploying with the same config gives this address; send USDC there only **after** the deploy.
+- The Shopper's key can build the proposal (`createTransaction` + `getTransactionHash`) on the undeployed Safe.
+- Each owner rebuilds the tx from the stored JSON, gets the **same** `safeTxHash`, and signs. Each signature recovers to its owner with viem `recoverAddress({ hash: safeTxHash, signature })`.
+- `calculateSafeTransactionHash(safe, txData, "1.4.1", 43113n)` equals the SDK hash, so the backend can verify proposals offline.
+- Both stored signatures re-attach with `addSignature(new EthSafeSignature(signer, data))` (130 bytes encoded). Only `executeTransaction` is untested: it needs the deployed Safe, USDC and Guardian gas.
+- Decode: a USDC `transfer` decodes cleanly. `approve(attacker, maxUint256)` is flagged RED. An unknown selector throws.
+- **Simulation alone does not catch a drainer.** `eth_call` of `approve(attacker, MAX)` from the Safe **succeeds** (returns `true`). The payment from the empty Safe reverts ("transfer amount exceeds balance"). Decoding catches drainers; simulation catches "will it fail". Good demo talking point: the Guardian uses different tools for different risks.
+- Zodiac: the Delay mastercopy bytecode contains `setUp(bytes)`, `enableModule`, `execTransactionFromModule`, `executeNextTx`, `setTxCooldown`, `setTxExpiration`, `setTxNonce`, `txCooldown`, `txNonce`, `queueNonce`, `skipExpired`. The factory contains `deployModule(address,bytes,uint256)`.
+
+Rebuild pattern (proven):
+```js
+const { to, value, data, operation, ...options } = stored.txData; // options: nonce, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver
+const tx = await sdk.createTransaction({ transactions: [{ to, value, data, operation }], options });
+```
+
 ## 3. API cheat sheet (installed: `@safe-global/protocol-kit` 8.0.13, `viem` 2.58.14)
 
 Protocol Kit (`import Safe, { EthSafeSignature } from '@safe-global/protocol-kit'`):
@@ -84,7 +102,7 @@ viem (`import { ... } from 'viem'`):
 
 1. **Deploy the Safe (once).** Use `Safe.init` with `predictedSafe` (owners `[HUMAN, GUARDIAN]`, threshold 2, fixed `saltNonce`), then `createSafeDeploymentTransaction()`. The Guardian's viem wallet client sends it. Wait for the receipt, then `Safe.init({ safeAddress })` and check `isSafeDeployed()`, the owners and the threshold. Write the address to `SAFE_ADDRESS`.
 2. **Propose a USDC payment.** Build `data = encodeFunctionData(erc20 transfer, [to, parseUnits(amount, 6)])` and `createTransaction({ transactions: [{ to: USDC, value: '0', data }] })`. Store `{ id, safeTxHash, txData: tx.data, signatures: {}, proposer, status: 'pending' }`. Any key can build the tx (the Shopper too); building does not sign. Store `tx.data` as JSON with bigints as strings.
-3. **Collect 2 signatures offchain.** For each owner: `Safe.init` with that owner's key, rebuild the tx with `createTransaction({ transactions: [...], options: { nonce: stored nonce, ...the other stored fields } })`, check that `getTransactionHash` equals the stored `safeTxHash` (refuse otherwise), `signTransaction`, then store `sig.signer` and `sig.data`.
+3. **Collect 2 signatures offchain.** For each owner: `Safe.init` with that owner's key, rebuild the tx with the rebuild pattern in 2b, check that `getTransactionHash` equals the stored `safeTxHash` (refuse otherwise), `signTransaction`, then store `sig.signer` and `sig.data`.
 4. **Execute.** Rebuild the tx as in step 3, `addSignature(new EthSafeSignature(signer, data))` for both, then `executeTransaction(tx)` with the Guardian as the sender (it pays gas). Wait for the receipt and store the hash and the Snowtrace link.
 5. **Detect a drainer (Guardian `decode`).** Use `decodeFunctionData` against `erc20Abi` plus the extra fragments. Flag as RED:
    - `approve` or `increaseAllowance` with a large amount or `maxUint256`, or to an unknown spender;
@@ -93,7 +111,7 @@ viem (`import { ... } from 'viem'`):
    - `operation = 1` (delegatecall);
    - an unknown selector to a non-USDC contract.
    For `multiSend`: `decodeMultiSendData` and check every inner call. GREEN: USDC `transfer` to a known shop within budget. YELLOW: a new recipient or over budget.
-6. **Simulate (Guardian `simulate`).** `publicClient.call({ account: SAFE_ADDRESS, to, data, value })`, the inner call as if the Safe sent it. It shows revert or success and the return data only; there is no balance diff. Decoding catches the drainer, the simulation shows "would it work".
+6. **Simulate (Guardian `simulate`).** `publicClient.call({ account: SAFE_ADDRESS, to, data, value })`, the inner call as if the Safe sent it. It shows revert or success and the return data only; there is no balance diff. **Proven: a drainer `approve` simulates as success**, so never treat "simulation OK" as "safe". Decoding catches the drainer, the simulation shows "would it work".
 7. **Bonus: 7-day exit (Zodiac Delay).**
    - Deploy a Delay proxy via ModuleProxyFactory `deployModule(mastercopy, initializer, saltNonce)`.
    - The initializer is `setUp(abi.encode(owner = Safe, avatar = Safe, target = Safe, cooldown = 604800, expiration = 0))`.
@@ -133,6 +151,7 @@ Record anything new and verified back in this file, on your branch.
 
 ## 7. Open questions
 
+- `executeTransaction` on the real Safe: run it once the Guardian has AVAX (Recipes 1 and 4).
 - Exact Team1 / Builder Hub submission page for this event (ask the organizers). Known: team, GitHub repo and slides, judged on value proposition, technical complexity and use of Avalanche.
 - Organizer faucet coupons for Fuji AVAX?
 - Stack decision (all-TS vs. Java/Python plus a TS chain service) is still open in `README.md`. The wallet module is TypeScript either way.

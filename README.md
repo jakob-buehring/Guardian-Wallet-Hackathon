@@ -73,6 +73,7 @@ Regeln:
 | `docs/wallet/RESEARCH.md` | Wallet-Recherche für Agents: geprüfte Adressen, Safe-SDK-API, Rezepte, wo man nachschaut |
 | `.claude/skills/` | Claude-Skills `/ponytail` (minimaler Code) und `/caveman` (kurze Antworten, spart Usage) |
 | `scratch-check/check.mjs` | Fuji-Bereitschafts-Check |
+| `scratch-check/wallet-proof.mjs` | Beweis ohne Gas: Proposal, 2 Signaturen offchain, Decode, Simulation, Zodiac-Check |
 | `.env.example` | Vorlage für `.env` (RPC, Chain-ID, Safe, USDC, Keys) |
 
 ## Pitch in einem Satz
