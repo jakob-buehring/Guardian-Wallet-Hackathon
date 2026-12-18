@@ -232,7 +232,8 @@ async function usdcTransfers(safe: string, usdc: string): Promise<TokenTx[] | nu
   const hit = transferCache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.txs;
   try {
-    const url = `${ROUTESCAN}?module=account&action=tokentx&contractaddress=${usdc}&address=${safe}`;
+    // Explicit range and paging: the plain URL (no sort/page) came back stale on Routescan and missed the newest payment.
+    const url = `${ROUTESCAN}?module=account&action=tokentx&contractaddress=${usdc}&address=${safe}&startblock=0&endblock=99999999&page=1&offset=1000&sort=desc`;
     const res = await fetch(url, { signal: AbortSignal.timeout(8_000) });
     if (!res.ok) return null;
     const body = (await res.json()) as { status?: string; message?: string; result?: unknown };
