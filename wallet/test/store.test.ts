@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { addSignature, proposePayment } from "../src/safe.ts";
-import { getProposal, saveProposal, type Proposal } from "../src/store.ts";
+import { randomUUID } from "node:crypto";
+import { existsSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+
+const dataFile = join(tmpdir(), `wallet-proposals-${randomUUID()}.json`);
+process.env.WALLET_DATA_FILE = dataFile;
+
+const { getProposal, saveProposal } = await import("../src/store.ts");
+const { addSignature, proposePayment } = await import("../src/safe.ts");
+type Proposal = import("../src/store.ts").Proposal;
+
+after(() => {
+  if (existsSync(dataFile)) unlinkSync(dataFile);
+});
 
 test("proposal round-trips through the store", () => {
   const proposal: Proposal = {

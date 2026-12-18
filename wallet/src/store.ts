@@ -57,22 +57,27 @@ function normalize(proposal: Proposal): Proposal {
   };
 }
 
-const STORE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../data/proposals.json");
+const DEFAULT_STORE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../data/proposals.json");
+
+function storePath() {
+  return process.env.WALLET_DATA_FILE || DEFAULT_STORE_PATH;
+}
 
 function ensureStore() {
-  mkdirSync(dirname(STORE_PATH), { recursive: true });
-  if (!existsSync(STORE_PATH)) writeFileSync(STORE_PATH, "[]\n");
+  const path = storePath();
+  mkdirSync(dirname(path), { recursive: true });
+  if (!existsSync(path)) writeFileSync(path, "[]\n");
 }
 
 function readAll(): Proposal[] {
   ensureStore();
-  const raw = readFileSync(STORE_PATH, "utf8").trim();
+  const raw = readFileSync(storePath(), "utf8").trim();
   return raw ? (JSON.parse(raw) as Proposal[]).map(normalize) : [];
 }
 
 function writeAll(proposals: Proposal[]) {
   ensureStore();
-  writeFileSync(STORE_PATH, JSON.stringify(proposals, null, 2) + "\n");
+  writeFileSync(storePath(), JSON.stringify(proposals, null, 2) + "\n");
 }
 
 export function listProposals(): Proposal[] {
